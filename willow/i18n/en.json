@@ -13,7 +13,42 @@
     "butler": "How may I help you?",
     "casual": "I'm listening!"
   },
-  "bar.not_ready": "I don't understand commands yet (step 6).",
+  "brain.not_understood": {
+    "sober": "I didn't understand “{text}”.",
+    "butler": "I beg your pardon, I didn't understand “{text}”.",
+    "casual": "Hmm, didn't get “{text}”."
+  },
+  "brain.did_you_mean": {
+    "sober": "Did you mean “{suggestion}”?",
+    "butler": "Did you perhaps mean “{suggestion}”?",
+    "casual": "Did you mean “{suggestion}”?"
+  },
+  "error.plugin": {
+    "sober": "Something went wrong. It has been written to the log.",
+    "butler": "I am terribly sorry, something went wrong. I have written it to the log.",
+    "casual": "Oops, something broke. It's in the log."
+  },
+  "confirm.generic": {
+    "sober": "Are you sure?",
+    "butler": "Shall I proceed?",
+    "casual": "You sure?"
+  },
+  "help.intro": {
+    "sober": "Here is what I can do:",
+    "butler": "Here is how I may be of service:",
+    "casual": "Here's what I can do:"
+  },
+  "help.assistant": "pause, shut myself down, open my settings (“Willow, pause”, “shut down”)",
+  "assistant.hello": {
+    "sober": "Yes?",
+    "butler": "I am listening.",
+    "casual": "Hey, I'm listening!"
+  },
+  "assistant.thanks": {
+    "sober": "You're welcome.",
+    "butler": "It is a pleasure to serve.",
+    "casual": "No problem!"
+  },
   "key.space": "Space",
   "key.shift": "Shift",
   "hotkey.conflict": "The shortcut {combo} is already used by another application. Pick another one in Willow's settings.",

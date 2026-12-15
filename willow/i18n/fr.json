@@ -13,7 +13,42 @@
     "butler": "Que puis-je faire pour vous ?",
     "casual": "Je t'écoute !"
   },
-  "bar.not_ready": "Je ne comprends pas encore les commandes (étape 6).",
+  "brain.not_understood": {
+    "sober": "Je n'ai pas compris « {text} ».",
+    "butler": "Pardonnez-moi, je n'ai pas compris « {text} ».",
+    "casual": "Hmm, j'ai pas compris « {text} »."
+  },
+  "brain.did_you_mean": {
+    "sober": "Tu voulais dire « {suggestion} » ?",
+    "butler": "Vouliez-vous dire « {suggestion} » ?",
+    "casual": "Tu voulais dire « {suggestion} » ?"
+  },
+  "error.plugin": {
+    "sober": "Une erreur est survenue. Elle a été notée dans le journal.",
+    "butler": "Je suis navré, une erreur est survenue. Je l'ai notée dans le journal.",
+    "casual": "Oups, un truc a planté. C'est noté dans le journal."
+  },
+  "confirm.generic": {
+    "sober": "Tu confirmes ?",
+    "butler": "Vous confirmez ?",
+    "casual": "T'es sûr ?"
+  },
+  "help.intro": {
+    "sober": "Voici ce que je sais faire :",
+    "butler": "Voici ce que je puis faire pour vous :",
+    "casual": "Voilà ce que je sais faire :"
+  },
+  "help.assistant": "me mettre en pause, m'éteindre, ouvrir mes réglages (« Willow, pause », « éteins-toi »)",
+  "assistant.hello": {
+    "sober": "Oui ?",
+    "butler": "Je vous écoute.",
+    "casual": "Yo, je t'écoute !"
+  },
+  "assistant.thanks": {
+    "sober": "Avec plaisir.",
+    "butler": "C'est un plaisir de vous servir.",
+    "casual": "De rien !"
+  },
   "key.space": "Espace",
   "key.shift": "Maj",
   "hotkey.conflict": "Le raccourci {combo} est déjà utilisé par une autre application. Choisis-en un autre dans les réglages de Willow.",

@@ -9,13 +9,17 @@ from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
 from willow import __version__
 from willow.core.activation import ActivationServer, notify_running_instance
+from willow.core.dispatcher import Dispatcher
 from willow.core.hotkey import GlobalHotkey, Hotkey, HotkeyError, RegisterResult
 from willow.core.i18n import Translator, resolve_language
 from willow.core.paths import settings_path
 from willow.core.settings import Settings
 from willow.core.single_instance import SingleInstance, instance_name
 from willow.core.state import StateController
+from willow.plugins import create_plugins
+from willow.plugins.base import PluginContext, Response, ResponseKind
 from willow.ui.command_bar import CommandBar
+from willow.ui.command_runner import CommandRunner
 from willow.ui.fluent import Theme, setTheme
 from willow.ui.icons import app_icon
 from willow.ui.panel.window import SettingsWindow
@@ -80,10 +84,12 @@ class WillowApp:
             log.error("Zone de notification indisponible")
 
         self.bar = CommandBar(self.translator)
-        # Le cerveau arrive à l'étape 6.
-        self.bar.submitted.connect(
-            lambda _text: self.bar.show_answer(self.translator.tr("bar.not_ready"))
-        )
+        ctx = PluginContext(self.settings, self.translator)
+        self.dispatcher = Dispatcher(create_plugins(), ctx)
+        self.runner = CommandRunner(self.dispatcher)
+        self.runner.finished.connect(self.show_response)
+        self.bar.submitted.connect(self.runner.submit)
+        self.runner.start_plugins()
 
         self.panel: SettingsWindow | None = None
         self.settings.subscribe(self._on_setting_changed)
@@ -108,6 +114,7 @@ class WillowApp:
         self.qt_app.quit()
 
     def shutdown(self) -> None:
+        self.runner.wait(2000)
         self.hotkey.close()
         self.server.close()
         self.tray.hide()
@@ -143,6 +150,35 @@ class WillowApp:
             self.bar.open()
         else:
             self.bar.toggle()
+
+    # --- Réponses ----------------------------------------------------------------
+
+    def show_response(self, response: Response) -> None:
+        """Affiche la réponse d'une commande (thread de l'interface)."""
+        command = response.app_command
+        if command == "quit":
+            self.quit()
+            return
+        if command == "pause":
+            self.state.pause()
+        elif command == "resume":
+            self.state.resume()
+        elif command == "settings":
+            self.open_settings()
+
+        kind = response.kind
+        if kind is ResponseKind.SILENT:
+            # Action réussie : rien à dire, la barre se referme.
+            self.bar.set_busy(False)
+            self.bar.hide()
+        elif kind is ResponseKind.ANSWER:
+            self.bar.show_answer(response.text)
+        elif kind is ResponseKind.ERROR:
+            self.bar.show_error(response.text)
+        elif kind is ResponseKind.CONFIRM:
+            self.bar.show_confirmation(response.text)
+        elif kind is ResponseKind.CHOICES:
+            self.bar.show_choices(response.text, [c.label for c in response.choices])
 
     # --- Panneau et réglages ---------------------------------------------------
 

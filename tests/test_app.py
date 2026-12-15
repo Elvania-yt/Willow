@@ -61,6 +61,51 @@ def test_hotkey_resumes_when_paused(app):
     assert not app.bar.isVisible()
 
 
+def _submit(app, qapp, text):
+    """Tape une commande dans la barre et attend la réponse."""
+    responses = []
+    app.runner.finished.connect(responses.append)
+    app.bar.open()
+    app.bar.edit.setText(text)
+    app.bar._submit()
+    assert process_events_until(qapp, lambda: responses, timeout_ms=5000)
+    app.runner.finished.disconnect(responses.append)
+    qapp.processEvents()
+    return responses[0]
+
+
+def test_typed_command_pauses_willow_and_closes_bar(app, qapp):
+    _submit(app, qapp, "Willow, pause")
+    assert app.state.is_paused
+    assert not app.bar.isVisible()  # succès : rien n'est affiché
+    assert not app.bar.edit.isReadOnly()
+
+
+def test_question_gets_an_answer_in_the_bar(app, qapp):
+    _submit(app, qapp, "qu'est-ce que tu sais faire ?")
+    assert app.bar.isVisible()
+    assert app.bar.response.isVisible()
+    assert "•" in app.bar.response.text()
+
+
+def test_unknown_command_shows_error(app, qapp):
+    _submit(app, qapp, "zorglub bidule")
+    assert "zorglub bidule" in app.bar.response.text()
+    assert not app.bar.edit.isReadOnly()  # on peut retaper tout de suite
+
+
+def test_typed_settings_command_opens_panel(app, qapp):
+    _submit(app, qapp, "ouvre les réglages")
+    assert app.panel is not None and app.panel.isVisible()
+
+
+def test_typed_quit_command_quits(app, qapp, monkeypatch):
+    calls = []
+    monkeypatch.setattr(app, "quit", lambda: calls.append(True))
+    _submit(app, qapp, "éteins-toi")
+    assert calls == [True]
+
+
 def test_panel_and_tray_quit_buttons_quit(app, monkeypatch):
     calls = []
     monkeypatch.setattr(app, "quit", lambda: calls.append(True))
