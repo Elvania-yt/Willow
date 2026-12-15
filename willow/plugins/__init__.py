@@ -8,11 +8,13 @@ from willow.plugins.apps import AppsPlugin
 from willow.plugins.assistant import AssistantPlugin
 from willow.plugins.base import Plugin
 from willow.plugins.open import OpenPlugin
+from willow.plugins.web import WebPlugin
 
 PLUGIN_CLASSES: list[type[Plugin]] = [
     AssistantPlugin,
     OpenPlugin,
-    AppsPlugin,  # « ouvre X » cherche d'abord une appli…
+    AppsPlugin,  # « ouvre X » : à égalité, une appli passe avant…
+    WebPlugin,  # … un site
 ]
 
 

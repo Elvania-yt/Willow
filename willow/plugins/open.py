@@ -1,13 +1,17 @@
-"""« Ouvre X » : trouve ce que X désigne, dans l'ordre appli → site → fichier.
+"""« Ouvre X » : trouve ce que X désigne parmi les applis, les sites et les fichiers.
 
-Chaque plugin capable d'ouvrir quelque chose répond via resolve_open(). On
-prend le premier plugin (dans l'ordre de PLUGIN_CLASSES) qui a une réponse
-sûre. Si plusieurs réponses sûres se valent, on demande laquelle. Si rien
-n'est sûr, on propose la meilleure piste (« Tu voulais dire Spotify ? »),
-sinon une recherche web.
+Chaque plugin capable d'ouvrir quelque chose répond via resolve_open(). La
+réponse la plus sûre gagne ; à égalité, l'ordre de PLUGIN_CLASSES décide
+(appli, puis site, puis fichier). Ainsi « ouvre discord » ouvre l'appli si
+elle est installée, mais « ouvre google » ouvre le site plutôt que Google
+Chrome (le site correspond exactement, l'appli seulement en partie).
 
-« ouvre le site X » / « ouvre l'appli X » / « ouvre le fichier X » forcent le
-choix : ces formulations sont déclarées par les plugins concernés.
+Si plusieurs réponses sûres se valent, on demande laquelle. Si rien n'est
+sûr, on propose la meilleure piste (« Tu voulais dire Spotify ? »), sinon une
+recherche web.
+
+« ouvre le site X » / « ouvre l'appli X » forcent le choix : ces
+formulations sont déclarées par les plugins concernés.
 """
 
 from __future__ import annotations
@@ -26,8 +30,8 @@ from willow.plugins.base import (
 
 SURE_SCORE = 85.0
 MAYBE_SCORE = 60.0
-# Écart sous lequel deux réponses sûres se valent. Un mot de plus dans le nom
-# coûte 2 points : « Windows PowerShell » l'emporte donc sur « … (x86) ».
+# Écart sous lequel deux réponses sûres se valent. Un mot de plus dans un nom
+# d'appli coûte 2 points : « Windows PowerShell » l'emporte sur « … (x86) ».
 TIE_MARGIN = 2.0
 MAX_CHOICES = 6
 
@@ -38,12 +42,9 @@ def pick(matches: list[OpenMatch], target: str, ctx: PluginContext) -> Response 
     if not sure:
         return None
     top = sure[0]
-    tied = [m for m in sure if top.score - m.score < TIE_MARGIN]
-    labels = []
-    unique = []
-    for match in tied:
-        if match.label not in labels:
-            labels.append(match.label)
+    unique: list[OpenMatch] = []
+    for match in sure:
+        if top.score - match.score < TIE_MARGIN and match.label not in [u.label for u in unique]:
             unique.append(match)
     if len(unique) > 1:
         return choices(
@@ -83,13 +84,17 @@ class OpenPlugin(Plugin):
 
     def execute(self, intent: str, params: dict[str, str], ctx: PluginContext) -> Response:
         target = params["target"]
-        everything: list[OpenMatch] = []
-        for plugin in ctx.plugins:
-            if plugin is self:
-                continue
-            matches = plugin.resolve_open(target, ctx)
-            response = pick(matches, target, ctx)
+        ranked: list[tuple[int, OpenMatch]] = []
+        for rank, plugin in enumerate(ctx.plugins):
+            if plugin is not self:
+                ranked.extend((rank, match) for match in plugin.resolve_open(target, ctx))
+
+        sure = [(rank, m) for rank, m in ranked if m.score >= SURE_SCORE]
+        if sure:
+            top = max(m.score for _, m in sure)
+            contenders = [(rank, m) for rank, m in sure if top - m.score < TIE_MARGIN]
+            first = min(rank for rank, _ in contenders)
+            response = pick([m for rank, m in contenders if rank == first], target, ctx)
             if response is not None:
                 return response
-            everything.extend(matches)
-        return not_found(target, ctx, best_guess(everything))
+        return not_found(target, ctx, best_guess([m for _, m in ranked]))

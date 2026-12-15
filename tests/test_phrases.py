@@ -48,6 +48,24 @@ PHRASES = [
     ("open settings", "assistant.settings"),
     ("Willow ?", "assistant.hello"),
     ("merci !", "assistant.thanks"),
+    ("laisse tomber", "assistant.cancel"),
+    ("never mind", "assistant.cancel"),
+    # --- Applis / « ouvre X » ---
+    ("ouvre Spotify", "open.any"),
+    ("lance Word", "open.any"),
+    ("open Spotify", "open.any"),
+    ("launch Word", "open.any"),
+    ("ouvr spotify stp", "open.any"),
+    ("lance le jeu Minecraft", "apps.open"),
+    ("ouvre l'appli Discord", "apps.open"),
+    # --- Sites web ---
+    ("ouvre YouTube", "open.any"),
+    ("va sur YouTube", "web.open"),
+    ("cherche recette crêpes", "web.search"),
+    ("search crepe recipe", "web.search"),
+    ("cherche chats drôles sur YouTube", "web.youtube"),
+    ("search funny cats on youtube", "web.youtube"),
+    ("go to reddit", "web.open"),
 ]
 
 
