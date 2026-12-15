@@ -1,0 +1,70 @@
+# CLAUDE.md
+
+Ce fichier guide Claude Code sur le projet Willow. La spec complète est dans `docs/cahier-des-charges.md` : en cas de doute, elle fait foi.
+
+## Le projet
+
+Willow est un assistant pour Windows 10/11 (style Jarvis) qui ouvre des applis, trouve des fichiers et pilote le PC, par écrit (V1) puis à la voix (V1.5). Il est destiné à son créateur et à quelques proches, chacun sur son PC. Textes de l'interface en français et en anglais.
+
+**Périmètre actuel : V1 uniquement.** Pas de voix, de mot d'éveil, de compte, de synchronisation, d'IA ni de MCP. On prévoit seulement leurs points d'accroche (interface du cerveau, module de réglages synchronisables).
+
+## Principes (non négociables)
+
+- **Local d'abord** : tout marche hors ligne. Aucun envoi réseau en V1 à V3, sauf la vérification des mises à jour.
+- **Discret** : rien ne s'affiche quand une action réussit. Les questions (heure, date…) ont toujours une réponse. Les erreurs et commandes non comprises sont toujours signalées, avec une suggestion si possible.
+- **Prudent** : éteindre, redémarrer et verrouiller le PC demandent une confirmation (bouton à l'écrit). « Laisse tomber » / « never mind » annule la commande en cours.
+- **Dossiers interdits** : exclus de toutes les recherches, jamais écrits dans l'historique ni dans les journaux.
+- **Robuste** : un plugin qui plante ne fait jamais tomber Willow. L'erreur est attrapée, journalisée, et un message clair s'affiche.
+- **Tout est réglable** dans le panneau de contrôle, construit au fur et à mesure des réglages.
+- **Extensible** : une action = un plugin indépendant.
+
+## Stack (V1)
+
+Python 3.11+ (la machine de dev a 3.14). Environnement virtuel dans `.venv`.
+
+| Besoin | Outil |
+| --- | --- |
+| Interface (barre de texte, panneau, Mica, thème clair/sombre) | PySide6 + PySide6-Fluent-Widgets |
+| Icône de la barre des tâches | `QSystemTrayIcon` |
+| Raccourci global | API Windows `RegisterHotKey` |
+| Tolérance aux fautes | RapidFuzz |
+| Applis | raccourcis `.lnk` du menu Démarrer + `shell:AppsFolder` |
+| Fichiers | index Windows Search (ADO/OLE DB), repli sur un parcours limité |
+| Volume, médias | pycaw + touches multimédia virtuelles |
+| Luminosité | screen-brightness-control |
+| Réglages / historique | JSON / SQLite dans `%APPDATA%\Willow` |
+
+**Demander avant d'ajouter toute dépendance absente de ce tableau.**
+
+## Architecture
+
+Toute commande devient du texte → le **cerveau** la traduit en intention + paramètres → le **plugin** concerné l'exécute → une **réponse** (texte, ou rien si succès) revient à l'interface.
+
+- Le cerveau est derrière une interface commune (`texte → intention + paramètres + confiance`). Le niveau basique (mots-clés + RapidFuzz) pourra être remplacé par une IA locale ou en ligne **sans toucher aux plugins**.
+- Le cerveau ne fait jamais d'action lui-même, et les plugins n'analysent jamais le texte brut.
+- Règle d'ambiguïté : une commande d'extinction sans objet explicite (« ordinateur », « PC », « computer ») vise Willow, pas le PC.
+
+## Plugins
+
+- Un plugin = un fichier dans `willow/plugins/`.
+- Chaque plugin déclare : ses intentions, leurs formulations FR et EN, leurs paramètres, une fonction d'exécution, et `confirmation requise` oui/non.
+- L'exécution passe toujours par le gestionnaire de plugins, qui attrape les exceptions et gère la confirmation. Un plugin n'affiche jamais de fenêtre lui-même : il renvoie une réponse.
+- Les plugins ne touchent pas à l'interface Qt directement.
+
+## Textes et langues
+
+- Tous les textes affichés passent par les fichiers de traduction `willow/i18n/fr.json` et `en.json`, déclinés selon la personnalité (sobre / majordome / décontracté). Aucune chaîne d'interface en dur dans le code.
+- Les commandes sont acceptées en français **et** en anglais, quelle que soit la langue de l'interface.
+
+## Données et sécurité
+
+- Les données de Willow vivent dans `%APPDATA%\Willow` (réglages, historique, journaux dans `logs\`). **Ne jamais écrire dans les dossiers de l'utilisateur.**
+- Les réglages synchronisables (panneau, alias, personnalité, voix, langue) sont regroupés dans un même module, séparés des réglages propres à la machine (dossiers interdits, historique), pour préparer la V4.
+- Chaque erreur est journalisée avec la version de Willow.
+
+## Méthode de travail
+
+- Version par version, et dans chaque version étape par étape. On vérifie que l'étape marche avant de passer à la suite.
+- **Un commit git à la fin de chaque étape.**
+- Tests : chaque formulation FR et EN du tableau des commandes doit donner la bonne intention (`tests/`).
+- Ne pas écrire de code d'une étape tant que le plan n'est pas validé par le propriétaire.
