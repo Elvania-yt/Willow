@@ -1,6 +1,10 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "willow"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Assistant Windows qui ouvre des applis, trouve des fichiers et pilote le PC."
 requires-python = ">=3.11"
 dependencies = [
@@ -15,5 +19,12 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 
+[tool.setuptools.dynamic]
+version = { attr = "willow.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["willow*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
