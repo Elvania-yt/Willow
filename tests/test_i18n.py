@@ -29,8 +29,8 @@ def test_translates_in_chosen_language():
 
 
 def test_tone_variant_is_used():
-    assert Translator("fr", "butler").tr("app.already_running") == "Je suis déjà à votre service."
-    assert Translator("fr", "sober").tr("app.already_running") == "Willow est déjà lancé."
+    assert Translator("fr", "butler").tr("bar.placeholder") == "Que puis-je faire pour vous ?"
+    assert Translator("fr", "sober").tr("bar.placeholder") == "Que puis-je faire ?"
 
 
 def test_unknown_tone_and_language_fall_back():

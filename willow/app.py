@@ -14,6 +14,7 @@ from willow.core.paths import settings_path
 from willow.core.settings import Settings
 from willow.core.single_instance import SingleInstance, instance_name
 from willow.core.state import StateController
+from willow.ui.command_bar import CommandBar
 from willow.ui.fluent import Theme, setTheme
 from willow.ui.icons import app_icon
 from willow.ui.tray import TrayIcon
@@ -59,16 +60,20 @@ class WillowApp:
         if not QSystemTrayIcon.isSystemTrayAvailable():
             log.error("Zone de notification indisponible")
 
+        bar = CommandBar(translator)
+        # Le cerveau arrive à l'étape 6.
+        bar.submitted.connect(lambda _text: bar.show_answer(translator.tr("bar.not_ready")))
+
         tray = TrayIcon(translator, state)
-        # La barre de texte (étape 3) et le panneau (étape 5) ne sont pas encore là.
-        tray.open_bar_action.setEnabled(False)
+        # Le panneau de réglages arrive à l'étape 5.
         tray.settings_action.setEnabled(False)
+        tray.open_bar_requested.connect(bar.open)
         tray.quit_requested.connect(qt_app.quit)
         tray.show()
 
+        # Relancer Willow alors qu'il tourne déjà ouvre la barre de texte.
         server = ActivationServer(name)
-        # En attendant la barre de texte, une relance affiche une simple bulle.
-        server.activated.connect(lambda: tray.show_message(translator.tr("app.already_running")))
+        server.activated.connect(bar.open)
 
         self._allow_ctrl_c(qt_app)
         log.info("Willow %s prêt", __version__)

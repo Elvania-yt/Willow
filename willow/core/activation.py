@@ -5,6 +5,7 @@ nouvelle instance prévient l'ancienne puis se ferme. Rien ne sort du PC :
 c'est un tube nommé Windows (QLocalServer).
 """
 
+import ctypes
 import logging
 
 from PySide6.QtCore import QObject, Signal
@@ -13,6 +14,7 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 log = logging.getLogger("willow.activation")
 
 MESSAGE = b"activate\n"
+ASFW_ANY = -1
 
 
 class ActivationServer(QObject):
@@ -47,6 +49,13 @@ class ActivationServer(QObject):
 
 def notify_running_instance(name: str, timeout_ms: int = 1000) -> bool:
     """Demande à l'instance déjà lancée de se montrer. True si elle a reçu le message."""
+    # Windows ne laisse prendre le premier plan qu'au programme que l'utilisateur
+    # vient d'utiliser : c'est nous (il vient de lancer Willow). On cède ce droit
+    # à l'instance déjà lancée, sinon sa barre s'ouvre sans recevoir le clavier.
+    try:
+        ctypes.windll.user32.AllowSetForegroundWindow(ASFW_ANY)
+    except (AttributeError, OSError):
+        pass
     socket = QLocalSocket()
     socket.connectToServer(name)
     if not socket.waitForConnected(timeout_ms):

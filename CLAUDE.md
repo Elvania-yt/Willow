@@ -81,6 +81,8 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 - Toujours importer qfluentwidgets via `willow.ui.fluent` (qui fait taire la publicité affichée à l'import).
 - Les `Action` / `QAction` transmettent un booléen à `triggered` : brancher via `lambda *_: ...`, sinon le signal ou la méthode cible plante.
 - Tester une communication entre instances avec un vrai second processus, pas un thread (QLocalSocket ne marche pas depuis un thread Python dans le même processus).
+- **Jamais de frappes simulées (SendKeys…) ni de captures d'écran sur le PC du propriétaire** pour tester l'interface : il peut être en jeu. Tester hors écran (`QT_QPA_PLATFORM=offscreen` + `QTest`), et donner au propriétaire une procédure pour les vérifications visuelles.
+- Focus Windows : une fenêtre ne prend le premier plan que si le processus en a le droit (raccourci `WM_HOTKEY`, clic sur l'icône, ou `AllowSetForegroundWindow` cédé par la seconde instance).
 - PySide6-Fluent-Widgets tire le PySide6 complet (WebEngine inclus) : à alléger au moment du paquet PyInstaller (V3).
 
 ## Méthode de travail

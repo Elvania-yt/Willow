@@ -1,10 +1,5 @@
 {
   "app.name": "Willow",
-  "app.already_running": {
-    "sober": "Willow is already running.",
-    "butler": "I am already at your service.",
-    "casual": "I'm already here!"
-  },
   "app.no_tray": "The Windows notification area is unavailable: Willow's icon cannot be shown.",
   "tray.tooltip.active": "Willow",
   "tray.tooltip.paused": "Willow (paused)",
@@ -12,5 +7,13 @@
   "tray.settings": "Settings",
   "tray.pause": "Pause",
   "tray.resume": "Resume",
-  "tray.quit": "Quit Willow"
+  "tray.quit": "Quit Willow",
+  "bar.placeholder": {
+    "sober": "What can I do?",
+    "butler": "How may I help you?",
+    "casual": "I'm listening!"
+  },
+  "bar.not_ready": "I don't understand commands yet (step 6).",
+  "dialog.yes": "Yes",
+  "dialog.no": "No"
 }
