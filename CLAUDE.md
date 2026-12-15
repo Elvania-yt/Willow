@@ -78,6 +78,9 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 - « Signaler un problème » : `mailto:` prérempli (version, description) + ouverture du dossier des journaux, car `mailto:` ne joint pas de fichier. Adresse de destination à fournir par le propriétaire.
 - La vérification des mises à jour arrive en V3, avec l'installeur.
 - Critère de fin de la V1 : toutes les commandes V1 du tableau marchent à l'écrit et tous les tests passent.
+- Toujours importer qfluentwidgets via `willow.ui.fluent` (qui fait taire la publicité affichée à l'import).
+- Les `Action` / `QAction` transmettent un booléen à `triggered` : brancher via `lambda *_: ...`, sinon le signal ou la méthode cible plante.
+- Tester une communication entre instances avec un vrai second processus, pas un thread (QLocalSocket ne marche pas depuis un thread Python dans le même processus).
 - PySide6-Fluent-Widgets tire le PySide6 complet (WebEngine inclus) : à alléger au moment du paquet PyInstaller (V3).
 
 ## Méthode de travail

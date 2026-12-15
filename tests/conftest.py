@@ -1,12 +1,37 @@
 """Configuration commune des tests : jamais de vraies données touchées."""
 
 import logging
+import os
 import sys
 import threading
 
 import pytest
 
 from willow.core.paths import ENV_OVERRIDE
+
+# Les tests d'interface tournent sans afficher de fenêtre.
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+
+@pytest.fixture(scope="session")
+def qapp():
+    """Application Qt partagée par les tests d'interface."""
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance() or QApplication([])
+    yield app
+
+
+def process_events_until(qapp, condition, timeout_ms: int = 2000) -> bool:
+    """Fait tourner la boucle Qt jusqu'à ce que condition() soit vraie."""
+    from PySide6.QtCore import QDeadlineTimer
+
+    deadline = QDeadlineTimer(timeout_ms)
+    while not condition():
+        if deadline.hasExpired():
+            return False
+        qapp.processEvents()
+    return True
 
 
 @pytest.fixture(autouse=True)

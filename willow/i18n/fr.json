@@ -1,0 +1,16 @@
+{
+  "app.name": "Willow",
+  "app.already_running": {
+    "sober": "Willow est déjà lancé.",
+    "butler": "Je suis déjà à votre service.",
+    "casual": "Je suis déjà là !"
+  },
+  "app.no_tray": "La zone de notification de Windows est indisponible : l'icône de Willow ne peut pas s'afficher.",
+  "tray.tooltip.active": "Willow",
+  "tray.tooltip.paused": "Willow (en pause)",
+  "tray.open_bar": "Ouvrir la barre de texte",
+  "tray.settings": "Réglages",
+  "tray.pause": "Mettre en pause",
+  "tray.resume": "Reprendre",
+  "tray.quit": "Quitter Willow"
+}
