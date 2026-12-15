@@ -138,6 +138,30 @@ def test_bad_section_type_is_ignored():
     assert settings.get("personality.tone") == "sober"
 
 
+def test_listeners_are_notified_only_on_real_change():
+    settings = Settings.load(settings_path())
+    seen = []
+    settings.subscribe(lambda key, value: seen.append((key, value)))
+    settings.set("personality.tone", "casual")
+    settings.set("personality.tone", "casual")  # même valeur : pas de notification
+    assert seen == [("personality.tone", "casual")]
+
+
+def test_crashing_listener_does_not_block_others_or_saving():
+    path = settings_path()
+    settings = Settings.load(path)
+    seen = []
+
+    def broken(key, value):
+        raise RuntimeError("boum")
+
+    settings.subscribe(broken)
+    settings.subscribe(lambda key, value: seen.append(key))
+    settings.set("personality.tone", "butler")
+    assert seen == ["personality.tone"]
+    assert Settings.load(path).get("personality.tone") == "butler"
+
+
 def test_synced_values_exclude_machine_settings():
     settings = Settings.load(settings_path())
     synced = settings.synced_values()

@@ -18,6 +18,7 @@ from willow.core.state import StateController
 from willow.ui.command_bar import CommandBar
 from willow.ui.fluent import Theme, setTheme
 from willow.ui.icons import app_icon
+from willow.ui.panel.window import SettingsWindow
 from willow.ui.tray import TrayIcon
 
 log = logging.getLogger("willow.app")
@@ -53,6 +54,16 @@ class WillowApp:
             guard.release()
 
     def _run_main(self, name: str) -> int:
+        self.setup(name)
+        self._allow_ctrl_c()
+        log.info("Willow %s prêt", __version__)
+        code = self.qt_app.exec()
+        self.shutdown()
+        log.info("Willow éteint")
+        return code
+
+    def setup(self, name: str) -> None:
+        """Crée et relie tous les éléments (séparé de exec() pour les tests)."""
         qt_app = self.qt_app
         qt_app.setQuitOnLastWindowClosed(False)  # Willow vit dans l'icône
         qt_app.setWindowIcon(app_icon())
@@ -74,11 +85,13 @@ class WillowApp:
             lambda _text: self.bar.show_answer(self.translator.tr("bar.not_ready"))
         )
 
+        self.panel: SettingsWindow | None = None
+        self.settings.subscribe(self._on_setting_changed)
+
         self.tray = TrayIcon(self.translator, self.state)
-        # Le panneau de réglages arrive à l'étape 5.
-        self.tray.settings_action.setEnabled(False)
+        self.tray.settings_requested.connect(self.open_settings)
         self.tray.open_bar_requested.connect(self.bar.open)
-        self.tray.quit_requested.connect(qt_app.quit)
+        self.tray.quit_requested.connect(lambda: self.quit())
         self.tray.show()
 
         self.hotkey = GlobalHotkey()
@@ -86,18 +99,21 @@ class WillowApp:
         self.apply_hotkey_setting()
 
         # Relancer Willow alors qu'il tourne déjà ouvre la barre de texte.
-        server = ActivationServer(name)
-        server.activated.connect(self.bar.open)
+        self.server = ActivationServer(name)
+        self.server.activated.connect(self.bar.open)
 
-        self._allow_ctrl_c()
-        log.info("Willow %s prêt", __version__)
-        code = qt_app.exec()
+    def quit(self) -> None:
+        """État « éteint » : le programme se ferme."""
+        log.info("Extinction demandée")
+        self.qt_app.quit()
 
+    def shutdown(self) -> None:
         self.hotkey.close()
-        server.close()
+        self.server.close()
         self.tray.hide()
-        log.info("Willow éteint")
-        return code
+        self.bar.hide()
+        if self.panel is not None:
+            self.panel.close()
 
     # --- Raccourci ------------------------------------------------------------
 
@@ -127,6 +143,49 @@ class WillowApp:
             self.bar.open()
         else:
             self.bar.toggle()
+
+    # --- Panneau et réglages ---------------------------------------------------
+
+    def open_settings(self, page: str | None = None) -> None:
+        if self.panel is None:
+            self.panel = SettingsWindow(self.settings, self.translator, lambda: self.hotkey.current)
+            self.panel.quit_requested.connect(lambda: self.quit())
+        if page:
+            self.panel.show_page(page)
+        self.panel.show()
+        self.panel.raise_()
+        self.panel.activateWindow()
+
+    def _rebuild_panel(self) -> None:
+        """Recrée le panneau (changement de langue ou de ton) à la même page."""
+        if self.panel is None:
+            return
+        was_visible = self.panel.isVisible()
+        page = self.panel.current_page_name()
+        geometry = self.panel.geometry()
+        self.panel.close()
+        self.panel.deleteLater()
+        self.panel = None
+        if was_visible:
+            self.open_settings(page)
+            self.panel.setGeometry(geometry)
+
+    def _on_setting_changed(self, key: str, value) -> None:
+        log.info("Réglage modifié : %s", key)
+        if key == "general.language":
+            self.translator.language = resolve_language(value)
+        elif key == "personality.tone":
+            self.translator.tone = value
+        elif key == "general.hotkey":
+            self.apply_hotkey_setting()
+            return
+        else:
+            return
+        self.tray.retranslate()
+        self.bar.retranslate()
+        # Différé : on est peut-être dans un signal d'une liste du panneau, qu'on
+        # ne peut pas détruire pendant qu'elle émet.
+        QTimer.singleShot(0, self._rebuild_panel)
 
     # --- Divers ---------------------------------------------------------------
 

@@ -22,7 +22,7 @@ import os
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 log = logging.getLogger("willow.settings")
 
@@ -90,6 +90,20 @@ class Settings:
         self._values: dict[str, Any] = {
             s.key: copy.deepcopy(s.default) for s in SCHEMA
         }
+        self._listeners: list[Callable[[str, Any], None]] = []
+
+    def subscribe(self, listener: Callable[[str, Any], None]) -> None:
+        """listener(clé, valeur) est appelé après chaque changement sauvegardé."""
+        self._listeners.append(listener)
+
+    def _notify(self, key: str, value: Any) -> None:
+        for listener in list(self._listeners):
+            try:
+                listener(key, copy.deepcopy(value))
+            except Exception:
+                # Un écouteur qui plante ne doit ni bloquer les autres ni
+                # empêcher la sauvegarde, déjà faite.
+                log.exception("Erreur en appliquant le réglage %s", key)
 
     # --- Chargement et sauvegarde -------------------------------------------
 
@@ -189,8 +203,11 @@ class Settings:
             raise KeyError(f"Réglage inconnu : {key}")
         if not setting.is_valid(value):
             raise ValueError(f"Valeur invalide pour {key} : {value!r}")
+        if self._values[key] == value:
+            return
         self._values[key] = copy.deepcopy(value)
         self.save()
+        self._notify(key, value)
 
     def reset(self, key: str) -> None:
         """Remet un réglage à sa valeur par défaut."""
