@@ -62,6 +62,24 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 - Les réglages synchronisables (panneau, alias, personnalité, voix, langue) sont regroupés dans un même module, séparés des réglages propres à la machine (dossiers interdits, historique), pour préparer la V4.
 - Chaque erreur est journalisée avec la version de Willow.
 
+## Commandes
+
+- Python du projet : `.venv\Scripts\python.exe` (venv créé depuis Python 3.14).
+- Lancer : `.venv\Scripts\python.exe -m willow`. Tests : `.venv\Scripts\python.exe -m pytest`.
+- Git n'est pas dans le PATH de toutes les sessions : `C:\Users\rafae\AppData\Local\Programs\Git\cmd\git.exe`.
+- Dépendances validées hors tableau : `pywin32` (lien .lnk, Windows Search, applis du Store) et `pytest` (dev uniquement).
+
+## Décisions validées (V1)
+
+- Code (noms) en anglais, commentaires et docs en français.
+- Raccourci global via `RegisterHotKey` (pas la bibliothèque `keyboard`). Défaut `Ctrl+Alt+Espace`, choisi dans un mini-assistant au premier lancement (langue, raccourci, dossiers interdits).
+- « Ouvre X » : appli sûre, puis site connu, puis fichier. « ouvre le fichier / le site X » force le choix.
+- Apprentissage V1 : les applis et fichiers souvent ouverts remontent en tête, et les corrections acceptées (« tu voulais dire… ? » → oui) sont retenues.
+- « Signaler un problème » : `mailto:` prérempli (version, description) + ouverture du dossier des journaux, car `mailto:` ne joint pas de fichier. Adresse de destination à fournir par le propriétaire.
+- La vérification des mises à jour arrive en V3, avec l'installeur.
+- Critère de fin de la V1 : toutes les commandes V1 du tableau marchent à l'écrit et tous les tests passent.
+- PySide6-Fluent-Widgets tire le PySide6 complet (WebEngine inclus) : à alléger au moment du paquet PyInstaller (V3).
+
 ## Méthode de travail
 
 - Version par version, et dans chaque version étape par étape. On vérifie que l'étape marche avant de passer à la suite.
