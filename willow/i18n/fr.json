@@ -14,6 +14,12 @@
     "casual": "Je t'écoute !"
   },
   "bar.not_ready": "Je ne comprends pas encore les commandes (étape 6).",
+  "key.space": "Espace",
+  "key.shift": "Maj",
+  "hotkey.conflict": "Le raccourci {combo} est déjà utilisé par une autre application. Choisis-en un autre dans les réglages de Willow.",
+  "hotkey.windows_shortcut": "Attention : {combo} est un raccourci de Windows. Tant que Willow est ouvert, il ouvrira Willow à la place.",
+  "hotkey.invalid": "Le raccourci enregistré ({combo}) est invalide : Willow utilise Ctrl+Alt+Espace en attendant.",
+  "hotkey.failed": "Windows a refusé le raccourci {combo}.",
   "dialog.yes": "Oui",
   "dialog.no": "Non"
 }

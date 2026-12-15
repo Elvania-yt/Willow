@@ -14,6 +14,12 @@
     "casual": "I'm listening!"
   },
   "bar.not_ready": "I don't understand commands yet (step 6).",
+  "key.space": "Space",
+  "key.shift": "Shift",
+  "hotkey.conflict": "The shortcut {combo} is already used by another application. Pick another one in Willow's settings.",
+  "hotkey.windows_shortcut": "Warning: {combo} is a Windows shortcut. While Willow is running, it will open Willow instead.",
+  "hotkey.invalid": "The saved shortcut ({combo}) is invalid: Willow uses Ctrl+Alt+Space for now.",
+  "hotkey.failed": "Windows refused the shortcut {combo}.",
   "dialog.yes": "Yes",
   "dialog.no": "No"
 }
