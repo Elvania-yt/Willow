@@ -106,6 +106,16 @@ def test_typed_quit_command_quits(app, qapp, monkeypatch):
     assert calls == [True]
 
 
+def test_closing_bar_drops_pending_question(app, qapp):
+    response = _submit(app, qapp, "c'est bon")  # pas compris : « tu voulais dire… ? »
+    assert response.on_yes is not None
+    assert app.dispatcher.has_pending
+    assert app.bar.buttons.isVisible()
+    app.bar.hide()
+    app.runner.wait(2000)
+    assert not app.dispatcher.has_pending
+
+
 def test_panel_and_tray_quit_buttons_quit(app, monkeypatch):
     calls = []
     monkeypatch.setattr(app, "quit", lambda: calls.append(True))

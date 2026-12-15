@@ -38,7 +38,10 @@
     "butler": "Voici ce que je puis faire pour vous :",
     "casual": "Voilà ce que je sais faire :"
   },
-  "help.assistant": "me mettre en pause, m'éteindre, ouvrir mes réglages (« Willow, pause », « éteins-toi »)",
+  "help.assistant": "me mettre en pause, m'éteindre, ouvrir mes réglages, annuler (« Willow, pause », « éteins-toi », « laisse tomber »)",
+  "dialog.nothing_pending": "Il n'y a rien à confirmer.",
+  "dialog.expired": "Cette question a expiré : redonne la commande.",
+  "dialog.bad_choice": "Choisis un numéro entre 1 et {count}.",
   "assistant.hello": {
     "sober": "Oui ?",
     "butler": "Je vous écoute.",

@@ -118,8 +118,22 @@ def test_confirmation_buttons(bar):
     yes = bar.buttons.findChild(PrimaryPushButton)
     no = [b for b in bar.buttons.findChildren(PushButton) if not isinstance(b, PrimaryPushButton)][0]
     QTest.mouseClick(no, Qt.MouseButton.LeftButton)
+    # Un second clic (double clic, autre bouton) ne doit rien envoyer de plus.
+    QTest.mouseClick(yes, Qt.MouseButton.LeftButton)
+    assert answers == [False]
+    assert bar.edit.isReadOnly()  # en attente de la suite
+
+    bar.show_confirmation("Encore ?")
+    yes = bar.buttons.findChild(PrimaryPushButton)
     QTest.mouseClick(yes, Qt.MouseButton.LeftButton)
     assert answers == [False, True]
+
+
+def test_closing_bar_emits_closed(bar):
+    closed = []
+    bar.closed.connect(lambda: closed.append(True))
+    bar.hide()
+    assert closed == [True]
 
 
 def test_choices_buttons(bar):

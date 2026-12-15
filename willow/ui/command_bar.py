@@ -62,6 +62,7 @@ class CommandBar(QWidget):
     submitted = Signal(str)
     confirmed = Signal(bool)  # True = oui, False = non
     choice_selected = Signal(int)
+    closed = Signal()
 
     def __init__(self, translator: Translator, parent: QWidget | None = None):
         super().__init__(parent)
@@ -160,8 +161,8 @@ class CommandBar(QWidget):
         row_layout.setContentsMargins(0, 0, 0, 0)
         yes = PrimaryPushButton(self._tr.tr("dialog.yes"), row)
         no = PushButton(self._tr.tr("dialog.no"), row)
-        yes.clicked.connect(lambda: self.confirmed.emit(True))
-        no.clicked.connect(lambda: self.confirmed.emit(False))
+        yes.clicked.connect(lambda: self._answered(lambda: self.confirmed.emit(True)))
+        no.clicked.connect(lambda: self._answered(lambda: self.confirmed.emit(False)))
         row_layout.addStretch(1)
         row_layout.addWidget(no)
         row_layout.addWidget(yes)
@@ -175,7 +176,9 @@ class CommandBar(QWidget):
         for index, label in enumerate(labels):
             button = PushButton(f"{index + 1}. {label}", self.buttons)
             button.setToolTip(label)
-            button.clicked.connect(lambda _=False, i=index: self.choice_selected.emit(i))
+            button.clicked.connect(
+                lambda _=False, i=index: self._answered(lambda: self.choice_selected.emit(i))
+            )
             self.buttons_layout.addWidget(button)
         self.buttons.show()
         self._reposition()
@@ -183,6 +186,19 @@ class CommandBar(QWidget):
 
     def set_busy(self, busy: bool) -> None:
         self.edit.setReadOnly(busy)
+
+    def _answered(self, emit) -> None:
+        """Un bouton de réponse a été cliqué : on retire les boutons (pas de
+        double clic qui exécuterait deux fois) puis on transmet la réponse."""
+        if not self.buttons.isVisible():
+            return
+        self._clear_buttons()
+        self.set_busy(True)
+        emit()
+
+    def hideEvent(self, event) -> None:
+        self.closed.emit()
+        super().hideEvent(event)
 
     def _show_text(self, text: str, error: bool, reposition: bool = True) -> None:
         self._clear_buttons()

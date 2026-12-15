@@ -38,7 +38,10 @@
     "butler": "Here is how I may be of service:",
     "casual": "Here's what I can do:"
   },
-  "help.assistant": "pause, shut myself down, open my settings (“Willow, pause”, “shut down”)",
+  "help.assistant": "pause, shut myself down, open my settings, cancel (“Willow, pause”, “shut down”, “never mind”)",
+  "dialog.nothing_pending": "There is nothing to confirm.",
+  "dialog.expired": "This question has expired: please give the command again.",
+  "dialog.bad_choice": "Pick a number between 1 and {count}.",
   "assistant.hello": {
     "sober": "Yes?",
     "butler": "I am listening.",

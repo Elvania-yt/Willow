@@ -73,6 +73,26 @@ class AssistantPlugin(Plugin):
             ("open settings", "open your settings", "settings", "willow settings",
              "open willow settings", "preferences"),
         ),
+        # Dialogue : traité par le répartiteur (porte sur la question en cours).
+        IntentSpec(
+            "assistant.yes",
+            ("oui", "ouais", "ouep", "oui vas-y", "vas-y", "confirme", "je confirme",
+             "d'accord", "c'est ça", "exactement", "bien sûr", "oui merci", "carrément", "ok"),
+            ("yes", "yeah", "yep", "yup", "sure", "confirm", "go ahead", "do it", "okay",
+             "correct", "of course", "yes please", "ok"),
+        ),
+        IntentSpec(
+            "assistant.no",
+            ("non", "nan", "non merci", "pas du tout", "surtout pas", "pas maintenant"),
+            ("no", "nope", "no thanks", "don't", "do not", "not now"),
+        ),
+        IntentSpec(
+            "assistant.cancel",
+            ("laisse tomber", "willow laisse tomber", "annule", "annuler", "oublie",
+             "oublie ça", "tant pis", "rien", "laisse"),
+            ("never mind", "nevermind", "willow never mind", "cancel", "forget it",
+             "forget about it", "nothing"),
+        ),
         IntentSpec(
             "assistant.hello",
             ("willow", "salut", "bonjour", "coucou", "salut willow", "bonjour willow",
@@ -102,4 +122,6 @@ class AssistantPlugin(Plugin):
             return answer(ctx.tr("assistant.hello"))
         if intent == "assistant.thanks":
             return answer(ctx.tr("assistant.thanks"))
+        if intent in ("assistant.yes", "assistant.no", "assistant.cancel"):
+            return silent()  # normalement intercepté par le répartiteur
         raise ValueError(f"Intention inconnue : {intent}")

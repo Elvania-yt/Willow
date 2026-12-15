@@ -33,6 +33,16 @@ class CommandRunner(QObject):
     def run_action(self, action: Callable[[], Response], label: str) -> None:
         self._start(lambda: self.dispatcher.safe_call(action, label))
 
+    def answer_confirmation(self, yes: bool) -> None:
+        self._start(lambda: self.dispatcher.answer_confirmation(yes))
+
+    def answer_choice(self, index: int) -> None:
+        self._start(lambda: self.dispatcher.answer_choice(index))
+
+    def clear_pending(self) -> None:
+        """Abandonne la question en cours (barre fermée). Sans réponse à afficher."""
+        self._pool.start(self.dispatcher.clear_pending)
+
     def start_plugins(self) -> None:
         """Lance la préparation de chaque plugin (index…) en arrière-plan."""
         for plugin in self.dispatcher.ctx.plugins:

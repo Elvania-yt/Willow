@@ -37,6 +37,7 @@ _SLOT = re.compile(r"\{(\w+)\}")
 SLOT_FACTOR = 0.95  # une phrase à paramètre vaut un peu moins qu'une phrase fixe
 ADDRESS_PENALTY = 2  # « willow » retiré du début : légère pénalité
 MAX_TOKENS = 30  # au-delà, la commande est tronquée (sécurité)
+MIN_JOINED_LENGTH = 5  # en dessous, comparaison mot à mot exacte seulement
 _TRAILING = " \t\r\n?!.,;:«»\"'"
 
 
@@ -168,9 +169,13 @@ class BasicBrain(Brain):
                 if any(not value for value in params.values()):
                     return None
         if not pattern.has_slot:
-            # Rattrape les espaces oubliés ou en trop (« eteinstoi »).
-            joined = fuzz.ratio(" ".join(t.norm for t in tokens), " ".join(pattern.elements))
-            score = max(score or 0.0, joined)
+            # Rattrape les espaces oubliés ou en trop (« eteinstoi »). Jamais sur
+            # un texte court : « ou » ne doit pas devenir « oui » et confirmer
+            # l'extinction du PC.
+            said = " ".join(t.norm for t in tokens)
+            expected = " ".join(pattern.elements)
+            if min(len(said), len(expected)) >= MIN_JOINED_LENGTH:
+                score = max(score or 0.0, fuzz.ratio(said, expected))
         if score is None:
             return None
         return _Candidate(pattern, score, params)

@@ -89,6 +89,10 @@ class WillowApp:
         self.runner = CommandRunner(self.dispatcher)
         self.runner.finished.connect(self.show_response)
         self.bar.submitted.connect(self.runner.submit)
+        self.bar.confirmed.connect(self.runner.answer_confirmation)
+        self.bar.choice_selected.connect(self.runner.answer_choice)
+        # Barre fermée = question abandonnée (un « oui » tardif n'exécute rien).
+        self.bar.closed.connect(self.runner.clear_pending)
         self.runner.start_plugins()
 
         self.panel: SettingsWindow | None = None
