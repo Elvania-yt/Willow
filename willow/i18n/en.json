@@ -39,6 +39,28 @@
     "casual": "Here's what I can do:"
   },
   "help.assistant": "pause, shut myself down, open my settings, cancel (“Willow, pause”, “shut down”, “never mind”)",
+  "help.apps": "open your apps and games (“open Spotify”, “launch Word”)",
+  "open.which": {
+    "sober": "Which one should I open?",
+    "butler": "Which one would you like me to open?",
+    "casual": "Which one?"
+  },
+  "open.did_you_mean": {
+    "sober": "I couldn't find “{target}”. Did you mean {label}?",
+    "butler": "I couldn't find “{target}”. Did you perhaps mean {label}?",
+    "casual": "Couldn't find “{target}”. Did you mean {label}?"
+  },
+  "open.not_found_search": {
+    "sober": "I found nothing called “{target}”. Should I search the web?",
+    "butler": "I found nothing called “{target}”. Shall I search the web for it?",
+    "casual": "Found nothing called “{target}”. Search the web?"
+  },
+  "open.not_found": {
+    "sober": "I found nothing called “{target}”.",
+    "butler": "I'm afraid I found nothing called “{target}”.",
+    "casual": "Found nothing called “{target}”."
+  },
+  "apps.launch_failed": "Windows could not open {name}.",
   "dialog.nothing_pending": "There is nothing to confirm.",
   "dialog.expired": "This question has expired: please give the command again.",
   "dialog.bad_choice": "Pick a number between 1 and {count}.",

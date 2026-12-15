@@ -1,0 +1,78 @@
+"""Plugin Applis : « ouvre Spotify », « lance Word », « open Discord ».
+
+La plupart des demandes arrivent par « ouvre X » (plugin open), qui
+interroge resolve_open(). « ouvre l'appli X » / « lance le jeu X » visent
+directement ce plugin.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Callable
+
+from willow.plugins.base import (
+    IntentSpec,
+    OpenMatch,
+    Plugin,
+    PluginContext,
+    Response,
+    error,
+    silent,
+)
+from willow.plugins.open import SURE_SCORE, best_guess, not_found, pick
+from willow.services.app_index import AppEntry, AppIndex, launch
+
+log = logging.getLogger("willow.apps")
+
+
+class AppsPlugin(Plugin):
+    id = "apps"
+    help_key = "help.apps"
+    intents = (
+        IntentSpec(
+            "apps.open",
+            ("ouvre l'appli {target}", "ouvre l'application {target}", "lance l'appli {target}",
+             "lance l'application {target}", "ouvre le logiciel {target}",
+             "lance le logiciel {target}", "lance le programme {target}",
+             "lance le jeu {target}", "ouvre le jeu {target}"),
+            ("open the app {target}", "open app {target}", "launch the app {target}",
+             "launch the application {target}", "open the program {target}",
+             "launch the game {target}", "start the game {target}"),
+        ),
+    )
+
+    def __init__(self, index: AppIndex | None = None,
+                 launcher: Callable[[AppEntry], None] | None = None):
+        self.index = index or AppIndex()
+        self._launch = launcher or (lambda entry: launch(entry))
+
+    def start(self, ctx: PluginContext) -> None:
+        self.index.refresh()
+
+    def execute(self, intent: str, params: dict[str, str], ctx: PluginContext) -> Response:
+        target = params["target"]
+        matches = self.resolve_open(target, ctx)
+        response = pick(matches, target, ctx)
+        if response is not None:
+            return response
+        return not_found(target, ctx, best_guess(matches))
+
+    def resolve_open(self, target: str, ctx: PluginContext) -> list[OpenMatch]:
+        results = self.index.search(target)
+        # Rien de sûr et index un peu ancien : une appli vient peut-être d'être installée.
+        if (not results or results[0][1] < SURE_SCORE) and self.index.is_stale():
+            self.index.refresh()
+            results = self.index.search(target)
+        return [OpenMatch(entry.name, score, self._opener(entry, ctx)) for entry, score in results]
+
+    def _opener(self, entry: AppEntry, ctx: PluginContext) -> Callable[[], Response]:
+        def open_app() -> Response:
+            try:
+                self._launch(entry)
+            except OSError:
+                log.exception("Impossible d'ouvrir %s", entry.name)
+                return error(ctx.tr("apps.launch_failed", name=entry.name))
+            log.info("Appli ouverte : %s", entry.name)
+            return silent()
+
+        return open_app

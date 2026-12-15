@@ -35,6 +35,31 @@ def process_events_until(qapp, condition, timeout_ms: int = 2000) -> bool:
 
 
 @pytest.fixture(autouse=True)
+def never_launch_anything(monkeypatch):
+    """Aucun test ne doit ouvrir une vraie appli, un vrai site ou éteindre le PC."""
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError(f"Lancement réel interdit pendant les tests : {args!r}")
+
+    monkeypatch.setattr(os, "startfile", forbidden)
+    import subprocess
+    import webbrowser
+
+    monkeypatch.setattr(webbrowser, "open", forbidden)
+    monkeypatch.setattr(webbrowser, "open_new_tab", forbidden)
+    real_popen = subprocess.Popen
+
+    def guarded_popen(args, *a, **kw):
+        # Les tests peuvent lancer Python (seconde instance de Willow), rien d'autre.
+        program = str(args[0] if isinstance(args, (list, tuple)) else args).lower()
+        if "python" not in program:
+            forbidden(args)
+        return real_popen(args, *a, **kw)
+
+    monkeypatch.setattr(subprocess, "Popen", guarded_popen)
+
+
+@pytest.fixture(autouse=True)
 def isolated_data_dir(tmp_path, monkeypatch):
     """Chaque test travaille dans un dossier temporaire, pas dans %APPDATA%."""
     data = tmp_path / "WillowData"

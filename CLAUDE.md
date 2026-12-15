@@ -50,6 +50,11 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 - Chaque plugin déclare : ses intentions, leurs formulations FR et EN, leurs paramètres, une fonction d'exécution, et `confirmation requise` oui/non.
 - L'exécution passe toujours par le gestionnaire de plugins, qui attrape les exceptions et gère la confirmation. Un plugin n'affiche jamais de fenêtre lui-même : il renvoie une réponse.
 - Les plugins ne touchent pas à l'interface Qt directement.
+- Liste et ordre des plugins : `willow/plugins/__init__.py` (`PLUGIN_CLASSES`). L'ordre départage les égalités et fixe l'ordre de « ouvre X » : appli → site → fichier. Un plugin qui sait ouvrir quelque chose implémente `resolve_open()`.
+- Les mots du dialogue (oui, non, laisse tomber) sont déclarés dans `assistant.py` mais traités par `core/dispatcher.py`, qui retient la question en cours. Elle expire à la fermeture de la barre et au bout de 2 minutes.
+- Cerveau : sur un texte court (moins de 5 lettres), il n'accepte que des mots exacts. Ainsi « ou » ne devient jamais « oui ». Ne pas assouplir.
+- `tests/test_phrases.py` vérifie que **chaque formulation déclarée** donne sa propre intention. Ajouter au tableau `PHRASES` les variantes FR/EN de chaque nouveau plugin.
+- Les tests bloquent `os.startfile`, `webbrowser` et les programmes autres que Python (`tests/conftest.py`) : un test ne doit jamais lancer quoi que ce soit sur le PC. Injecter un faux lanceur dans le plugin.
 
 ## Textes et langues
 

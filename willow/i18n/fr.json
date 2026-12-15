@@ -39,6 +39,28 @@
     "casual": "Voilà ce que je sais faire :"
   },
   "help.assistant": "me mettre en pause, m'éteindre, ouvrir mes réglages, annuler (« Willow, pause », « éteins-toi », « laisse tomber »)",
+  "help.apps": "ouvrir tes applis et tes jeux (« ouvre Spotify », « lance Word »)",
+  "open.which": {
+    "sober": "Lequel veux-tu ouvrir ?",
+    "butler": "Lequel souhaitez-vous ouvrir ?",
+    "casual": "Lequel tu veux ?"
+  },
+  "open.did_you_mean": {
+    "sober": "Je n'ai pas trouvé « {target} ». Tu voulais dire {label} ?",
+    "butler": "Je n'ai pas trouvé « {target} ». Vouliez-vous dire {label} ?",
+    "casual": "Pas trouvé « {target} ». Tu voulais dire {label} ?"
+  },
+  "open.not_found_search": {
+    "sober": "Je n'ai rien trouvé qui s'appelle « {target} ». Je le cherche sur le web ?",
+    "butler": "Je n'ai rien trouvé qui s'appelle « {target} ». Dois-je le chercher sur le web ?",
+    "casual": "Rien trouvé qui s'appelle « {target} ». Je cherche sur le web ?"
+  },
+  "open.not_found": {
+    "sober": "Je n'ai rien trouvé qui s'appelle « {target} ».",
+    "butler": "Je n'ai rien trouvé qui s'appelle « {target} », je le crains.",
+    "casual": "Rien trouvé qui s'appelle « {target} »."
+  },
+  "apps.launch_failed": "Windows n'a pas pu ouvrir {name}.",
   "dialog.nothing_pending": "Il n'y a rien à confirmer.",
   "dialog.expired": "Cette question a expiré : redonne la commande.",
   "dialog.bad_choice": "Choisis un numéro entre 1 et {count}.",
