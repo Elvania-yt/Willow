@@ -63,6 +63,8 @@
   "apps.launch_failed": "Windows n'a pas pu ouvrir {name}.",
   "help.web": "ouvrir des sites et chercher sur le web (« ouvre YouTube », « cherche recette crêpes », « cherche chats drôles sur YouTube »)",
   "web.open_failed": "Je n'ai pas pu ouvrir le navigateur.",
+  "help.media": "piloter la musique (« pause », « suivant », « précédent »)",
+  "media.failed": "Windows a refusé la touche multimédia.",
   "dialog.nothing_pending": "Il n'y a rien à confirmer.",
   "dialog.expired": "Cette question a expiré : redonne la commande.",
   "dialog.bad_choice": "Choisis un numéro entre 1 et {count}.",

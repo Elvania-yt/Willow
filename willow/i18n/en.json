@@ -63,6 +63,8 @@
   "apps.launch_failed": "Windows could not open {name}.",
   "help.web": "open websites and search the web (“open YouTube”, “search crepe recipe”, “search funny cats on YouTube”)",
   "web.open_failed": "I couldn't open the browser.",
+  "help.media": "control the music (“pause”, “next”, “previous”)",
+  "media.failed": "Windows refused the media key.",
   "dialog.nothing_pending": "There is nothing to confirm.",
   "dialog.expired": "This question has expired: please give the command again.",
   "dialog.bad_choice": "Pick a number between 1 and {count}.",

@@ -66,6 +66,12 @@ PHRASES = [
     ("cherche chats drôles sur YouTube", "web.youtube"),
     ("search funny cats on youtube", "web.youtube"),
     ("go to reddit", "web.open"),
+    # --- Musique ---
+    ("pause", "media.play_pause"),
+    ("suivant", "media.next"),
+    ("précédent", "media.previous"),
+    ("next", "media.next"),
+    ("previous", "media.previous"),
 ]
 
 

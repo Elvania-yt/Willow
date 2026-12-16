@@ -58,6 +58,12 @@ def never_launch_anything(monkeypatch):
 
     monkeypatch.setattr(subprocess, "Popen", guarded_popen)
 
+    # Volume, luminosité, touches multimédia, verrouillage, extinction : jamais en vrai.
+    from willow.services import system_control
+
+    for name in system_control.REAL_ACTIONS:
+        monkeypatch.setattr(system_control, name, forbidden)
+
 
 @pytest.fixture(autouse=True)
 def isolated_data_dir(tmp_path, monkeypatch):
