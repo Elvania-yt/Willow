@@ -62,9 +62,10 @@ class InfoPlugin(Plugin):
         IntentSpec(
             "info.timer_cancel",
             ("annule le minuteur", "arrête le minuteur", "supprime le minuteur",
-             "stoppe le minuteur", "annule les minuteurs", "arrête les minuteurs"),
+             "stoppe le minuteur", "annule les minuteurs", "arrête les minuteurs",
+             "éteins le minuteur", "coupe le minuteur"),
             ("cancel the timer", "stop the timer", "cancel timer", "cancel all timers",
-             "cancel the timers"),
+             "cancel the timers", "turn off the timer", "shut down the timer"),
         ),
     )
 

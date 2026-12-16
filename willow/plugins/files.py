@@ -51,7 +51,7 @@ class FilesPlugin(Plugin):
     intents = (
         IntentSpec(
             "files.find",
-            ("trouve {query}", "trouve-moi {query}", "retrouve {query}", "retrouve-moi {query}",
+            ("trouve {query}", "trouve-moi {query}", "trouve le fichier {query}", "retrouve {query}", "retrouve-moi {query}",
              "cherche le fichier {query}", "cherche le document {query}",
              "cherche mon fichier {query}", "cherche mon {query}", "cherche ma {query}",
              "cherche mes {query}", "où est mon {query}", "où est ma {query}",
