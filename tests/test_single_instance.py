@@ -72,3 +72,40 @@ def test_new_instance_can_wake_the_running_one(qapp):
 
 def test_notify_without_running_instance_returns_false(qapp):
     assert not notify_running_instance(_unique_name(), timeout_ms=200)
+
+
+def test_waking_does_not_break_signals_from_threads(qapp):
+    """Régression : une lambda sur la prise du canal abîmait PySide, et le signal
+    suivant venu d'un autre thread (réponse d'une commande, voix) plantait Willow."""
+    import threading
+
+    from PySide6.QtCore import QObject, Signal
+
+    name = _unique_name()
+    server = ActivationServer(name)
+    received = []
+    server.activated.connect(lambda: received.append(True))
+    code = (
+        "import sys\n"
+        "from PySide6.QtCore import QCoreApplication\n"
+        "from willow.core.activation import notify_running_instance\n"
+        "app = QCoreApplication([])\n"
+        f"sys.exit(0 if notify_running_instance({name!r}) else 3)\n"
+    )
+    client = subprocess.Popen([sys.executable, "-c", code], cwd=PROJECT_ROOT)
+    try:
+        assert process_events_until(qapp, lambda: received, timeout_ms=10000)
+        client.wait(10)
+        process_events_until(qapp, lambda: False, timeout_ms=300)  # prise détruite
+
+        class Emitter(QObject):
+            ping = Signal(int)
+
+        emitter, got = Emitter(), []
+        emitter.ping.connect(got.append)
+        threading.Thread(target=lambda: [emitter.ping.emit(i) for i in range(500)]).start()
+        assert process_events_until(qapp, lambda: len(got) == 500, timeout_ms=5000)
+    finally:
+        if client.poll() is None:
+            client.kill()
+        server.close()

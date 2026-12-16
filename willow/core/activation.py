@@ -34,10 +34,18 @@ class ActivationServer(QObject):
     def _on_new_connection(self) -> None:
         while self._server.hasPendingConnections():
             socket = self._server.nextPendingConnection()
-            socket.readyRead.connect(lambda s=socket: self._read(s))
+            # Méthodes de cet objet, jamais de lambda : une lambda branchée sur
+            # une prise détruite ensuite (deleteLater) abîme PySide, qui plante
+            # au signal suivant venu d'un autre thread (réponses, voix…).
+            socket.readyRead.connect(self._on_ready_read)
             socket.disconnected.connect(socket.deleteLater)
             if socket.bytesAvailable():
                 self._read(socket)
+
+    def _on_ready_read(self) -> None:
+        socket = self.sender()
+        if isinstance(socket, QLocalSocket):
+            self._read(socket)
 
     def _read(self, socket: QLocalSocket) -> None:
         if MESSAGE.strip() in bytes(socket.readAll().data()):
