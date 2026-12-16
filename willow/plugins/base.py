@@ -30,6 +30,9 @@ class IntentSpec:
     confirm_key: str | None = None  # texte de la question de confirmation
     # Mots qui excluent l'intention (« éteins-toi » ≠ « éteins l'ordinateur »).
     forbidden_words: frozenset[str] = frozenset()
+    # Si non vide : au moins un de ces mots doit être présent (« éteins le PC »
+    # exige un mot qui désigne l'ordinateur ; « éteins » seul vise Willow).
+    required_words: frozenset[str] = frozenset()
 
     @property
     def phrases(self) -> tuple[str, ...]:

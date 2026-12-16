@@ -65,6 +65,28 @@
   "web.open_failed": "I couldn't open the browser.",
   "help.media": "control the music (“pause”, “next”, “previous”)",
   "media.failed": "Windows refused the media key.",
+  "help.system": "set volume and brightness, lock, shut down or restart the PC (“volume up”, “brightness 50”, “lock”)",
+  "system.confirm_lock": {
+    "sober": "Lock the computer?",
+    "butler": "Shall I lock the computer?",
+    "casual": "Lock the PC?"
+  },
+  "system.confirm_shutdown": {
+    "sober": "Shut down the computer? Remember to save your work.",
+    "butler": "Shall I shut down the computer? Do remember to save your work.",
+    "casual": "Shut down the PC? Save your stuff first."
+  },
+  "system.confirm_restart": {
+    "sober": "Restart the computer? Remember to save your work.",
+    "butler": "Shall I restart the computer? Do remember to save your work.",
+    "casual": "Restart the PC? Save your stuff first."
+  },
+  "system.power_failed": "Windows refused the action.",
+  "system.volume_is": "The volume is at {level}%.",
+  "system.volume_is_muted": "Sound is muted (volume at {level}%).",
+  "system.bad_level": "I didn't understand the level “{text}”: give a number between 0 and 100.",
+  "system.volume_failed": "I couldn't change the volume.",
+  "system.brightness_unavailable": "This screen's brightness can't be changed from Windows.",
   "dialog.nothing_pending": "There is nothing to confirm.",
   "dialog.expired": "This question has expired: please give the command again.",
   "dialog.bad_choice": "Pick a number between 1 and {count}.",

@@ -58,7 +58,7 @@ class AssistantPlugin(Plugin):
         ),
         IntentSpec(
             "assistant.quit",
-            ("willow éteins-toi", "éteins-toi", "ferme-toi", "willow ferme-toi", "quitte",
+            ("willow éteins-toi", "éteins-toi", "éteins", "ferme-toi", "willow ferme-toi", "quitte",
              "willow quitte", "arrête-toi", "willow arrête-toi", "éteins willow",
              "ferme willow", "quitte willow"),
             ("willow shut down", "shut down", "shutdown", "turn off", "turn yourself off",

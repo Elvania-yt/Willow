@@ -65,6 +65,28 @@
   "web.open_failed": "Je n'ai pas pu ouvrir le navigateur.",
   "help.media": "piloter la musique (« pause », « suivant », « précédent »)",
   "media.failed": "Windows a refusé la touche multimédia.",
+  "help.system": "régler le volume et la luminosité, verrouiller, éteindre ou redémarrer le PC (« monte le son », « luminosité à 50 », « verrouille »)",
+  "system.confirm_lock": {
+    "sober": "Verrouiller l'ordinateur ?",
+    "butler": "Dois-je verrouiller l'ordinateur ?",
+    "casual": "Je verrouille le PC ?"
+  },
+  "system.confirm_shutdown": {
+    "sober": "Éteindre l'ordinateur ? Pense à enregistrer ton travail.",
+    "butler": "Dois-je éteindre l'ordinateur ? Pensez à enregistrer votre travail.",
+    "casual": "J'éteins le PC ? Enregistre bien ton travail avant."
+  },
+  "system.confirm_restart": {
+    "sober": "Redémarrer l'ordinateur ? Pense à enregistrer ton travail.",
+    "butler": "Dois-je redémarrer l'ordinateur ? Pensez à enregistrer votre travail.",
+    "casual": "Je redémarre le PC ? Enregistre bien ton travail avant."
+  },
+  "system.power_failed": "Windows a refusé l'action.",
+  "system.volume_is": "Le volume est à {level} %.",
+  "system.volume_is_muted": "Le son est coupé (volume à {level} %).",
+  "system.bad_level": "Je n'ai pas compris le niveau « {text} » : donne un nombre entre 0 et 100.",
+  "system.volume_failed": "Je n'ai pas pu régler le volume.",
+  "system.brightness_unavailable": "La luminosité de cet écran ne se règle pas depuis Windows.",
   "dialog.nothing_pending": "Il n'y a rien à confirmer.",
   "dialog.expired": "Cette question a expiré : redonne la commande.",
   "dialog.bad_choice": "Choisis un numéro entre 1 et {count}.",

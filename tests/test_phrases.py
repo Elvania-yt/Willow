@@ -72,6 +72,15 @@ PHRASES = [
     ("précédent", "media.previous"),
     ("next", "media.next"),
     ("previous", "media.previous"),
+    # --- Contrôle du PC ---
+    ("monte le son", "system.volume_up"),
+    ("volume up", "system.volume_up"),
+    ("luminosité à 50", "system.brightness_set"),
+    ("verrouille", "system.lock"),
+    ("lock", "system.lock"),
+    ("éteins l'ordinateur", "system.shutdown"),
+    ("shut down the computer", "system.shutdown"),
+    ("redémarre le PC", "system.restart"),
 ]
 
 

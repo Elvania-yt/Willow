@@ -9,6 +9,7 @@ from willow.plugins.assistant import AssistantPlugin
 from willow.plugins.base import Plugin
 from willow.plugins.media import MediaPlugin
 from willow.plugins.open import OpenPlugin
+from willow.plugins.system import SystemPlugin
 from willow.plugins.web import WebPlugin
 
 PLUGIN_CLASSES: list[type[Plugin]] = [
@@ -17,6 +18,7 @@ PLUGIN_CLASSES: list[type[Plugin]] = [
     AppsPlugin,  # « ouvre X » : à égalité, une appli passe avant…
     WebPlugin,  # … un site
     MediaPlugin,
+    SystemPlugin,
 ]
 
 

@@ -117,6 +117,9 @@ class BasicBrain(Brain):
         self._forbidden = {
             spec.name: {normalize_word(w) for w in spec.forbidden_words} for spec in intents
         }
+        self._required = {
+            spec.name: {normalize_word(w) for w in spec.required_words} for spec in intents
+        }
 
     def parse(self, text: str) -> ParseResult:
         try:
@@ -143,6 +146,9 @@ class BasicBrain(Brain):
             for pattern in self._patterns:
                 if words & self._forbidden[pattern.spec.name]:
                     continue
+                required = self._required[pattern.spec.name]
+                if required and not words & required:
+                    continue
                 candidate = self._match(pattern, content, text)
                 if candidate is None:
                     continue
@@ -168,10 +174,11 @@ class BasicBrain(Brain):
                 params = {name: _slot_text(text, tokens, a, b) for name, (a, b) in spans.items()}
                 if any(not value for value in params.values()):
                     return None
-        if not pattern.has_slot:
+        if not pattern.has_slot and not pattern.spec.confirm:
             # Rattrape les espaces oubliés ou en trop (« eteinstoi »). Jamais sur
-            # un texte court : « ou » ne doit pas devenir « oui » et confirmer
-            # l'extinction du PC.
+            # un texte court (« ou » ne doit pas devenir « oui »), ni pour une
+            # action dangereuse : cette comparaison tolère des mots manquants,
+            # et « éteins » seul ne doit pas devenir « éteins le pc ».
             said = " ".join(t.norm for t in tokens)
             expected = " ".join(pattern.elements)
             if min(len(said), len(expected)) >= MIN_JOINED_LENGTH:
