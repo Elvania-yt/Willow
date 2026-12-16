@@ -3,8 +3,9 @@
 import logging
 import signal
 import sys
+import winsound
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
 from willow import __version__
@@ -32,6 +33,19 @@ DEFAULT_HOTKEY = "ctrl+alt+space"
 
 def hotkey_label(hotkey: Hotkey, translator: Translator) -> str:
     return hotkey.display(translator.tr("key.space"), translator.tr("key.shift"))
+
+
+class Notifier(QObject):
+    """Notification Windows + petit son, appelable depuis n'importe quel thread.
+
+    Le signal est mis en file vers le thread de l'interface (Qt s'en charge).
+    """
+
+    message = Signal(str)
+
+    def __call__(self, text: str) -> None:
+        log.info("Notification envoyée")
+        self.message.emit(text)
 
 
 class WillowApp:
@@ -84,7 +98,8 @@ class WillowApp:
             log.error("Zone de notification indisponible")
 
         self.bar = CommandBar(self.translator)
-        ctx = PluginContext(self.settings, self.translator)
+        self.notifier = Notifier()
+        ctx = PluginContext(self.settings, self.translator, notifier=self.notifier)
         self.dispatcher = Dispatcher(create_plugins(), ctx)
         self.runner = CommandRunner(self.dispatcher)
         self.runner.finished.connect(self.show_response)
@@ -103,6 +118,7 @@ class WillowApp:
         self.tray.open_bar_requested.connect(self.bar.open)
         self.tray.quit_requested.connect(lambda: self.quit())
         self.tray.show()
+        self.notifier.message.connect(self._show_notification)
 
         self.hotkey = GlobalHotkey()
         self.hotkey.pressed.connect(self._on_hotkey)
@@ -111,6 +127,13 @@ class WillowApp:
         # Relancer Willow alors qu'il tourne déjà ouvre la barre de texte.
         self.server = ActivationServer(name)
         self.server.activated.connect(self.bar.open)
+
+    def _show_notification(self, text: str) -> None:
+        self.tray.show_message(text)
+        try:
+            winsound.MessageBeep(winsound.MB_ICONASTERISK)
+        except RuntimeError:
+            pass  # pas de carte son : la bulle suffit
 
     def quit(self) -> None:
         """État « éteint » : le programme se ferme."""

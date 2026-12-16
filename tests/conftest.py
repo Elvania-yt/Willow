@@ -64,6 +64,11 @@ def never_launch_anything(monkeypatch):
     for name in system_control.REAL_ACTIONS:
         monkeypatch.setattr(system_control, name, forbidden)
 
+    # Pas de bip pendant les tests (l'utilisateur peut être en jeu).
+    import winsound
+
+    monkeypatch.setattr(winsound, "MessageBeep", lambda *a: None)
+
 
 @pytest.fixture(autouse=True)
 def isolated_data_dir(tmp_path, monkeypatch):

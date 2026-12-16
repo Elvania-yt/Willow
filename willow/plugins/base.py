@@ -99,9 +99,16 @@ class PluginContext:
     settings: Settings
     translator: Translator
     plugins: list[Plugin] = field(default_factory=list)
+    # Notification hors de la barre (minuteur, rappel). Fourni par l'application,
+    # utilisable depuis n'importe quel thread.
+    notifier: Callable[[str], None] | None = None
 
     def tr(self, key: str, **params) -> str:
         return self.translator.tr(key, **params)
+
+    def notify(self, text: str) -> None:
+        if self.notifier is not None:
+            self.notifier(text)
 
     def plugin(self, plugin_id: str) -> Plugin | None:
         return next((p for p in self.plugins if p.id == plugin_id), None)

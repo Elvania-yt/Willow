@@ -147,5 +147,22 @@
   "report.subject": "Willow: problem",
   "report.body": "Describe the problem here (what you did, what happened) and attach the willow.log file.",
   "dialog.yes": "Yes",
-  "dialog.no": "No"
+  "dialog.no": "No",
+  "help.info": "tell the time and date, start timers (“what time is it”, “timer 10 minutes”)",
+  "info.time": "It's {time}.",
+  "info.date": "Today is {date}.",
+  "info.timer_need_duration": {
+    "sober": "How long? For example “timer 10 minutes”.",
+    "butler": "For how long, may I ask? For example “timer 10 minutes”.",
+    "casual": "How long? Like “timer 10 minutes”."
+  },
+  "info.timer_bad_duration": "I didn't understand the duration “{text}”.",
+  "info.timer_too_long": "A timer can't go over 24 hours. For longer, use a reminder.",
+  "info.timer_done": {
+    "sober": "{duration} timer done.",
+    "butler": "Your {duration} timer has finished.",
+    "casual": "Ding! Your {duration} timer is done."
+  },
+  "info.no_timer": "No timer running.",
+  "info.timer_remaining": "Time left: {remaining}."
 }

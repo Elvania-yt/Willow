@@ -123,3 +123,12 @@ def test_panel_and_tray_quit_buttons_quit(app, monkeypatch):
     app.panel.quit_card.button.click()
     app.tray.quit_action.trigger()
     assert calls == [True, True]
+
+
+def test_timer_notification_reaches_tray_from_worker_thread(app, qapp, monkeypatch):
+    shown = []
+    monkeypatch.setattr(app.tray, "show_message", shown.append)
+    _submit(app, qapp, "minuteur 1 seconde")
+    assert not app.bar.isVisible()  # minuteur lancé : silencieux
+    assert process_events_until(qapp, lambda: shown, timeout_ms=5000)
+    assert shown == ["Minuteur de 1 seconde terminé."]

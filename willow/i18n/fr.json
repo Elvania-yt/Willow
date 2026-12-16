@@ -147,5 +147,22 @@
   "report.subject": "Willow : problème",
   "report.body": "Décris le problème ici (ce que tu as fait, ce qui s'est passé) et joins le fichier willow.log.",
   "dialog.yes": "Oui",
-  "dialog.no": "Non"
+  "dialog.no": "Non",
+  "help.info": "donner l'heure et la date, lancer des minuteurs (« quelle heure est-il », « minuteur 10 minutes »)",
+  "info.time": "Il est {time}.",
+  "info.date": "Nous sommes le {date}.",
+  "info.timer_need_duration": {
+    "sober": "Quelle durée ? Par exemple « minuteur 10 minutes ».",
+    "butler": "Pour combien de temps, je vous prie ? Par exemple « minuteur 10 minutes ».",
+    "casual": "Pour combien de temps ? Genre « minuteur 10 minutes »."
+  },
+  "info.timer_bad_duration": "Je n'ai pas compris la durée « {text} ».",
+  "info.timer_too_long": "Un minuteur ne peut pas dépasser 24 heures. Pour plus long, utilise un rappel.",
+  "info.timer_done": {
+    "sober": "Minuteur de {duration} terminé.",
+    "butler": "Votre minuteur de {duration} est écoulé.",
+    "casual": "Ding ! Ton minuteur de {duration} est fini."
+  },
+  "info.no_timer": "Aucun minuteur en cours.",
+  "info.timer_remaining": "Temps restant : {remaining}."
 }
