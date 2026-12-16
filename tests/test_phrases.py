@@ -106,6 +106,21 @@ PHRASES = [
     ("arrête le minuteur", "info.timer_cancel"),
     ("stop the timer", "info.timer_cancel"),
     ("cancel the timer", "info.timer_cancel"),
+    # Rappels
+    ("rappelle-moi d'appeler Léa à 18h", "reminders.add"),
+    ("Willow, rappelle moi de sortir le chien demain", "reminders.add"),
+    ("fais-moi penser à acheter du pain ce soir", "reminders.add"),
+    ("rappel demain 9h dentiste", "reminders.add"),
+    ("remind me to call mom at 6pm", "reminders.add"),
+    ("rappelle-moi", "reminders.ask"),
+    ("mes rappels", "reminders.list"),
+    ("quels sont mes rappels ?", "reminders.list"),
+    ("show my reminders", "reminders.list"),
+    ("annule le rappel", "reminders.cancel"),
+    ("annule le rappel du dentiste", "reminders.cancel"),
+    ("cancel the reminder", "reminders.cancel"),
+    ("annule tous mes rappels", "reminders.cancel_all"),
+    ("delete all reminders", "reminders.cancel_all"),
 ]
 
 

@@ -17,8 +17,10 @@ UNIT_SECONDS = {
     "m": 60, "mn": 60, "min": 60, "mins": 60, "minute": 60, "minutes": 60,
     "h": 3600, "hr": 3600, "hrs": 3600, "heure": 3600, "heures": 3600, "hour": 3600,
     "hours": 3600,
+    "jour": 86400, "jours": 86400, "day": 86400, "days": 86400,
+    "semaine": 604800, "semaines": 604800, "week": 604800, "weeks": 604800,
 }
-_SMALLER = {3600: 60, 60: 1, 1: None}  # « 1 heure 30 » : 30 minutes
+_SMALLER = {604800: 86400, 86400: 3600, 3600: 60, 60: 1, 1: None}  # « 1 heure 30 » : 30 minutes
 
 # Expressions toutes faites (formes normalisées) → secondes.
 _PHRASES = (

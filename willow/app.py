@@ -142,6 +142,11 @@ class WillowApp:
 
     def shutdown(self) -> None:
         self.runner.wait(2000)
+        for plugin in self.dispatcher.ctx.plugins:
+            try:
+                plugin.stop()
+            except Exception:
+                log.exception("Arrêt du plugin %s impossible", plugin.id)
         self.hotkey.close()
         self.server.close()
         self.tray.hide()

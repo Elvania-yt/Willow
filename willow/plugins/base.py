@@ -122,6 +122,9 @@ class Plugin:
     def start(self, ctx: PluginContext) -> None:
         """Préparation en arrière-plan au démarrage (index…). Facultatif."""
 
+    def stop(self) -> None:
+        """Arrêt de Willow : libère threads et ressources. Facultatif."""
+
     def execute(self, intent: str, params: dict[str, str], ctx: PluginContext) -> Response:
         raise NotImplementedError
 

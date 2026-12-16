@@ -38,3 +38,8 @@ def logs_dir() -> Path:
 def settings_path() -> Path:
     """Fichier des réglages (JSON)."""
     return data_dir() / "settings.json"
+
+
+def database_path() -> Path:
+    """Base SQLite : rappels, historique, apprentissage."""
+    return data_dir() / "willow.db"

@@ -164,5 +164,25 @@
     "casual": "Ding! Your {duration} timer is done."
   },
   "info.no_timer": "No timer running.",
-  "info.timer_remaining": "Time left: {remaining}."
+  "info.timer_remaining": "Time left: {remaining}.",
+  "help.reminders": "remind you of things, even after a restart (“remind me to call Lea at 6pm”, “my reminders”)",
+  "reminders.added": {
+    "sober": "Reminder set: “{task}”, {when}.",
+    "butler": "Very well: I shall remind you “{task}” {when}.",
+    "casual": "Got it! I'll remind you “{task}” {when}."
+  },
+  "reminders.need_time": "When? For example “remind me to call Lea at 6pm” or “remind me in 10 minutes to take out the cake”.",
+  "reminders.past": "That time has already passed.",
+  "reminders.default_task": "It's time!",
+  "reminders.due": {
+    "sober": "Reminder: {task}",
+    "butler": "A reminder for you: {task}",
+    "casual": "Hey, don't forget: {task}"
+  },
+  "reminders.missed": "Missed reminder ({when}): {task}",
+  "reminders.list_header": "Your reminders:",
+  "reminders.none": "No pending reminders.",
+  "reminders.which": "Which reminder should I cancel?",
+  "reminders.not_found": "I couldn't find a reminder “{text}”.",
+  "reminders.confirm_cancel_all": "Cancel all your reminders?"
 }

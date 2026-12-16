@@ -10,36 +10,10 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Callable
 
+from willow.core.dates import format_date, format_time
 from willow.core.durations import MAX_SECONDS, format_duration, parse_duration
 from willow.plugins.base import IntentSpec, Plugin, PluginContext, Response, answer, error, silent
 from willow.services.timers import Timer, TimerService
-
-DAYS = {
-    "fr": ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"),
-    "en": ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
-}
-MONTHS = {
-    "fr": ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
-           "septembre", "octobre", "novembre", "décembre"),
-    "en": ("January", "February", "March", "April", "May", "June", "July", "August",
-           "September", "October", "November", "December"),
-}
-
-
-def format_time(moment: datetime, language: str) -> str:
-    if language == "fr":
-        return f"{moment.hour} h {moment.minute:02d}"
-    hour = moment.hour % 12 or 12
-    return f"{hour}:{moment.minute:02d} {'AM' if moment.hour < 12 else 'PM'}"
-
-
-def format_date(moment: datetime, language: str) -> str:
-    day = DAYS[language][moment.weekday()]
-    month = MONTHS[language][moment.month - 1]
-    if language == "fr":
-        number = "1er" if moment.day == 1 else str(moment.day)
-        return f"{day} {number} {month} {moment.year}"
-    return f"{day}, {month} {moment.day}, {moment.year}"
 
 
 class InfoPlugin(Plugin):

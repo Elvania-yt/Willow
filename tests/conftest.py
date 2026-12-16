@@ -69,6 +69,11 @@ def never_launch_anything(monkeypatch):
 
     monkeypatch.setattr(winsound, "MessageBeep", lambda *a: None)
 
+    # Pas de thread de rappels qui survive au test (et à son dossier temporaire).
+    from willow.services.reminders import ReminderChecker
+
+    monkeypatch.setattr(ReminderChecker, "start", lambda self: None)
+
 
 @pytest.fixture(autouse=True)
 def isolated_data_dir(tmp_path, monkeypatch):

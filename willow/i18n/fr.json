@@ -164,5 +164,25 @@
     "casual": "Ding ! Ton minuteur de {duration} est fini."
   },
   "info.no_timer": "Aucun minuteur en cours.",
-  "info.timer_remaining": "Temps restant : {remaining}."
+  "info.timer_remaining": "Temps restant : {remaining}.",
+  "help.reminders": "te rappeler des choses, même après un redémarrage (« rappelle-moi d'appeler Léa à 18h », « mes rappels »)",
+  "reminders.added": {
+    "sober": "Rappel noté : « {task} », {when}.",
+    "butler": "C'est noté : je vous rappellerai « {task} » {when}.",
+    "casual": "OK ! Je te rappelle « {task} » {when}."
+  },
+  "reminders.need_time": "Pour quand ? Par exemple « rappelle-moi d'appeler Léa à 18h » ou « rappelle-moi dans 10 minutes de sortir le gâteau ».",
+  "reminders.past": "Cette heure est déjà passée.",
+  "reminders.default_task": "C'est l'heure !",
+  "reminders.due": {
+    "sober": "Rappel : {task}",
+    "butler": "Je vous rappelle : {task}",
+    "casual": "Hé, n'oublie pas : {task}"
+  },
+  "reminders.missed": "Rappel manqué ({when}) : {task}",
+  "reminders.list_header": "Tes rappels :",
+  "reminders.none": "Aucun rappel en attente.",
+  "reminders.which": "Quel rappel annuler ?",
+  "reminders.not_found": "Je n'ai pas trouvé de rappel « {text} ».",
+  "reminders.confirm_cancel_all": "Annuler tous tes rappels ?"
 }
