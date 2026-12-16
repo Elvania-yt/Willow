@@ -87,6 +87,21 @@ def never_launch_anything(monkeypatch):
     monkeypatch.setattr(autostart, "_write_registry", forbidden)
     monkeypatch.setattr(autostart, "_delete_registry", forbidden)
 
+    # Voix : jamais le vrai micro, jamais les haut-parleurs, jamais Internet.
+    # (Les tests utilisent des voix de synthèse, sans lecture.)
+    import sounddevice
+    import urllib.request
+
+    for name in ("InputStream", "OutputStream", "Stream", "RawInputStream",
+                 "RawOutputStream", "RawStream", "play", "rec", "playrec"):
+        monkeypatch.setattr(sounddevice, name, forbidden)
+    from willow.voice import audio, models, tts
+
+    monkeypatch.setattr(audio, "list_microphones", lambda: [])
+    monkeypatch.setattr(urllib.request, "urlopen", forbidden)
+    monkeypatch.setattr(models, "_open", forbidden)
+    monkeypatch.setattr(tts.SapiSpeaker, "speak", forbidden)
+
 
 @pytest.fixture(autouse=True)
 def isolated_data_dir(tmp_path, monkeypatch):

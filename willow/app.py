@@ -28,6 +28,8 @@ from willow.ui.fluent import Theme, setTheme
 from willow.ui.icons import app_icon
 from willow.ui.panel.window import SettingsWindow
 from willow.ui.tray import TrayIcon
+from willow.voice.controller import VoiceController, VoiceState, create_controller
+from willow.voice.tts import spoken_text
 
 log = logging.getLogger("willow.app")
 
@@ -52,8 +54,12 @@ class Notifier(QObject):
 
 
 class WillowApp:
+    # Remplaçable dans les tests (contrôleur sans micro ni haut-parleurs).
+    voice_factory = staticmethod(create_controller)
+
     def __init__(self, argv: list[str]):
         self.argv = argv
+        self._spoken_turn = False  # la commande en cours a été dite à voix haute
 
     def run(self) -> int:
         self.settings = Settings.load(settings_path())
@@ -128,12 +134,23 @@ class WillowApp:
         self.dispatcher = Dispatcher(create_plugins(), ctx)
         self.runner = CommandRunner(self.dispatcher)
         self.runner.finished.connect(self.show_response)
-        self.bar.submitted.connect(self.runner.submit)
-        self.bar.confirmed.connect(self.runner.answer_confirmation)
-        self.bar.choice_selected.connect(self.runner.answer_choice)
+        self.bar.submitted.connect(self._on_typed)
+        self.bar.confirmed.connect(lambda yes: self._typed(self.runner.answer_confirmation, yes))
+        self.bar.choice_selected.connect(lambda i: self._typed(self.runner.answer_choice, i))
         # Barre fermée = question abandonnée (un « oui » tardif n'exécute rien).
         self.bar.closed.connect(self.runner.clear_pending)
         self.runner.start_plugins()
+
+        self.voice: VoiceController = self.voice_factory(self.settings, self.translator)
+        self.voice.state_changed.connect(self._on_voice_state)
+        self.voice.level.connect(self.bar.set_level)
+        self.voice.heard.connect(self._on_heard)
+        self.voice.failed.connect(self._on_voice_failed)
+        self.bar.typing_started.connect(self._on_typing)
+        self.bar.closed.connect(self._on_bar_closed)
+        self.state.changed.connect(lambda _s: self._mute_if_paused())
+        if self.voice_enabled():
+            self.voice.warm_up()
 
         self.panel: SettingsWindow | None = None
         self.settings.subscribe(self._on_setting_changed)
@@ -167,6 +184,7 @@ class WillowApp:
         self.qt_app.quit()
 
     def shutdown(self) -> None:
+        self.voice.shutdown()
         self.runner.wait(2000)
         for plugin in self.dispatcher.ctx.plugins:
             try:
@@ -207,14 +225,90 @@ class WillowApp:
         # Le raccourci réactive Willow s'il était en pause (cahier des charges).
         if self.state.is_paused:
             self.state.resume()
-            self.bar.open()
+            self._open_bar_and_listen()
+        elif not self.bar.isVisible():
+            self._open_bar_and_listen()
+        elif self.voice_enabled() and not self.bar.is_listening:
+            # Barre déjà ouverte (une question affichée) : on y répond de vive voix.
+            self.start_listening()
         else:
-            self.bar.toggle()
+            self.bar.hide()
+
+    def _open_bar_and_listen(self) -> None:
+        self.bar.open()
+        if self.voice_enabled():
+            self.start_listening()
+
+    # --- Voix -------------------------------------------------------------------
+
+    def voice_enabled(self) -> bool:
+        """Écoute au raccourci : mode voix choisi et modèles installés
+        (sinon le raccourci ouvre simplement la barre de texte)."""
+        return self.settings.get("voice.mode") != "text" and self.voice.available()
+
+    def start_listening(self) -> None:
+        if self.state.is_paused:
+            return  # en pause, le micro reste fermé
+        self.bar.show_listening()
+        if not self.voice.listen():
+            self.bar.stop_listening()
+
+    def _on_voice_state(self, state: VoiceState) -> None:
+        if state is VoiceState.TRANSCRIBING:
+            self.bar.show_transcribing()
+        elif state is VoiceState.IDLE and self.bar.is_listening:
+            self.bar.stop_listening()
+
+    def _on_heard(self, text: str) -> None:
+        if not self.bar.isVisible() or self.state.is_paused:
+            return  # barre refermée entre-temps : on n'exécute rien
+        self.bar.show_heard(text)
+        self._spoken_turn = True
+        self.runner.submit(text)
+
+    def _on_voice_failed(self, key: str) -> None:
+        self.bar.stop_listening()
+        if self.bar.isVisible():
+            self.bar.show_error(self.translator.tr(key))
+
+    def _on_typing(self) -> None:
+        if self.bar.is_listening:
+            self.voice.cancel()
+            self.bar.stop_listening()
+        self.voice.stop_speaking()
+
+    def _on_bar_closed(self) -> None:
+        self.voice.cancel()
+        self.voice.stop_speaking()
+
+    def _mute_if_paused(self) -> None:
+        if self.state.is_paused:
+            self.voice.cancel()
+            self.voice.stop_speaking()
+
+    def _on_typed(self, text: str) -> None:
+        self._typed(self.runner.submit, text)
+
+    def _typed(self, action, value) -> None:
+        self._spoken_turn = False
+        self.voice.stop_speaking()
+        action(value)
+
+    def _speak_response(self, response: Response) -> None:
+        """Willow ne parle que si on lui a parlé."""
+        spoken, self._spoken_turn = self._spoken_turn, False
+        if not spoken or not self.settings.get("voice.speak"):
+            return
+        if response.kind is ResponseKind.SILENT or response.app_command == "quit":
+            return
+        labels = [c.label for c in response.choices] if response.kind is ResponseKind.CHOICES else None
+        self.voice.speak(spoken_text(response.text, labels))
 
     # --- Réponses ----------------------------------------------------------------
 
     def show_response(self, response: Response) -> None:
         """Affiche la réponse d'une commande (thread de l'interface)."""
+        self._speak_response(response)
         command = response.app_command
         if command == "quit":
             self.quit()
@@ -246,7 +340,8 @@ class WillowApp:
         if self.panel is None:
             self.panel = SettingsWindow(self.settings, self.translator,
                                         lambda: self.hotkey.current,
-                                        clear_history=self.clear_history)
+                                        clear_history=self.clear_history,
+                                        voice=self.voice)
             self.panel.quit_requested.connect(lambda: self.quit())
         if page:
             self.panel.show_page(page)
@@ -279,6 +374,12 @@ class WillowApp:
             return
         elif key == "general.autostart":
             self.apply_autostart_setting()
+            return
+        elif key == "voice.mode":
+            if value == "text":
+                self.voice.cancel()
+            else:
+                self.voice.warm_up()
             return
         elif key == forbidden.SETTING:
             self._safely(self.history.purge_forbidden, "oubli des dossiers interdits")

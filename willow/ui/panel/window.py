@@ -25,6 +25,7 @@ from willow.ui.fluent import FluentIcon, FluentWindow, MessageBox
 from willow.ui.icons import app_icon
 from willow.ui.panel.cards import ButtonCard, ComboCard, SettingsPage, SwitchCard
 from willow.ui.panel.hotkey_dialog import HotkeyDialog
+from willow.ui.panel.voice_page import VoicePage
 
 log = logging.getLogger("willow.panel")
 
@@ -36,7 +37,8 @@ class SettingsWindow(FluentWindow):
                  current_hotkey: Callable[[], Hotkey | None],
                  clear_history: Callable[[], None] | None = None,
                  pick_folder: Callable[[], str | None] | None = None,
-                 ask_yes_no: Callable[[str, str], bool] | None = None):
+                 ask_yes_no: Callable[[str, str], bool] | None = None,
+                 voice=None, voice_page_options: dict | None = None):
         super().__init__()
         self._settings = settings
         self._tr = translator
@@ -50,6 +52,7 @@ class SettingsWindow(FluentWindow):
         self.resize(900, 640)
 
         self.general_page = self._build_general()
+        self.voice_page = VoicePage(settings, translator, voice, **(voice_page_options or {}))
         self.personality_page = self._build_personality()
         self.intelligence_page = self._build_intelligence()
         self.files_page = self._build_files()
@@ -58,6 +61,7 @@ class SettingsWindow(FluentWindow):
 
         tr = translator.tr
         self.addSubInterface(self.general_page, FluentIcon.SETTING, tr("panel.general"))
+        self.addSubInterface(self.voice_page, FluentIcon.MICROPHONE, tr("panel.voice"))
         self.addSubInterface(self.personality_page, FluentIcon.CHAT, tr("panel.personality"))
         self.addSubInterface(self.intelligence_page, FluentIcon.ROBOT, tr("panel.intelligence"))
         self.addSubInterface(self.files_page, FluentIcon.FOLDER, tr("panel.files"))
@@ -269,7 +273,11 @@ class SettingsWindow(FluentWindow):
         return self.stackedWidget.currentWidget().objectName()
 
     def show_page(self, name: str) -> None:
-        for page in (self.general_page, self.personality_page, self.intelligence_page,
+        for page in (self.general_page, self.voice_page, self.personality_page, self.intelligence_page,
                      self.files_page, self.privacy_page, self.help_page):
             if page.objectName() == name:
                 self.switchTo(page)
+
+    def closeEvent(self, event) -> None:
+        self.voice_page.close_page()  # le test du micro ne survit pas à la fenêtre
+        super().closeEvent(event)

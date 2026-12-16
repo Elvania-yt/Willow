@@ -229,5 +229,59 @@
     "sober": "Willow is ready. Press {combo} to type a command.",
     "butler": "At your service. Press {combo} to write to me.",
     "casual": "All set! Hit {combo} to talk to me."
+  },
+  "bar.listening": {
+    "sober": "Listening…",
+    "butler": "I'm listening.",
+    "casual": "Go ahead, I'm listening!"
+  },
+  "bar.transcribing": "One moment…",
+  "voice.no_speech": {
+    "sober": "I didn't hear anything.",
+    "butler": "I'm afraid I heard nothing.",
+    "casual": "Didn't hear a thing…"
+  },
+  "voice.not_understood": {
+    "sober": "I didn't catch what you said.",
+    "butler": "I beg your pardon, I didn't catch that.",
+    "casual": "Sorry, didn't catch that."
+  },
+  "voice.mic_error": "Can't open the microphone. Check it in the settings, Voice section.",
+  "voice.error": "Something went wrong with the voice. You can type your command.",
+  "voice.not_installed": "Voice isn't installed yet: download it in the settings, Voice section.",
+  "panel.voice": "Voice",
+  "panel.voice.models": "Voice models",
+  "panel.voice.models.installed": "Installed ({size} MB). Everything runs on this PC, offline.",
+  "panel.voice.models.missing": "Downloaded once from Hugging Face ({size} MB). After that, nothing leaves this PC.",
+  "panel.voice.models.download": "Download",
+  "panel.voice.models.progress": "Downloading: {done} / {total} MB",
+  "panel.voice.models.failed": "Download failed. Check the connection and try again.",
+  "panel.voice.mode": "Listening mode",
+  "panel.voice.mode.desc": "The microphone is only open while listening, never all the time.",
+  "panel.voice.mode.hotkey": "Shortcut: speak",
+  "panel.voice.mode.text": "Text only",
+  "panel.voice.mic": "Microphone",
+  "panel.voice.mic.desc": "The microphone that listens to you.",
+  "panel.voice.mic.default": "Windows default microphone",
+  "panel.voice.mic_test": "Test the microphone",
+  "panel.voice.mic_test.desc": "Speak: the bar should move. Nothing is recorded.",
+  "panel.voice.mic_test.start": "Test",
+  "panel.voice.mic_test.stop": "Stop",
+  "panel.voice.speak": "Spoken answers",
+  "panel.voice.speak.desc": "Willow answers out loud when you spoke to it.",
+  "panel.voice.voice": "French voice",
+  "panel.voice.voice.desc": "In English, Willow uses the Lessac voice.",
+  "panel.voice.voice.siwis": "Siwis (female)",
+  "panel.voice.voice.tom": "Tom (male)",
+  "panel.voice.speed": "Voice speed",
+  "panel.voice.speed.desc": "100% = normal speed.",
+  "panel.voice.percent": "{n}%",
+  "panel.voice.preview": "Hear a sample",
+  "panel.voice.preview.desc": "Willow says a sentence with the chosen voice and speed.",
+  "panel.voice.preview.button": "Listen",
+  "panel.voice.sample": {
+    "sober": "Hello, I'm Willow. This is my voice.",
+    "butler": "Good day, I am Willow, at your service.",
+    "casual": "Hey, it's Willow! This is my voice."
   }
 }

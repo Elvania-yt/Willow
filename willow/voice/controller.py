@@ -1,0 +1,264 @@
+"""Chef d'orchestre de la voix : écouter une phrase, la transcrire, parler.
+
+Le micro n'est ouvert que pendant une écoute demandée (raccourci), jamais
+pendant que Willow parle. Le son reste en mémoire : rien sur le disque, rien
+dans le journal (seulement des durées).
+
+Tout le travail lourd tourne dans des threads ; les résultats arrivent dans le
+thread de l'interface par des signaux Qt. Chaque écoute porte un numéro :
+une écoute annulée ou remplacée ne publie jamais son résultat.
+"""
+
+from __future__ import annotations
+
+import logging
+import queue
+import threading
+import time
+from enum import Enum
+from typing import Callable
+
+import numpy as np
+from PySide6.QtCore import QObject, Signal
+
+from willow.voice import audio, models
+from willow.voice.stt import Transcriber, WhisperTranscriber
+from willow.voice.tts import Speaker
+from willow.voice.vad import Phase, SileroVad, UtteranceDetector
+
+log = logging.getLogger("willow.voice")
+
+
+class VoiceState(Enum):
+    IDLE = "idle"
+    LISTENING = "listening"
+    TRANSCRIBING = "transcribing"
+    SPEAKING = "speaking"
+
+
+class VoiceController(QObject):
+    state_changed = Signal(object)  # VoiceState
+    level = Signal(float)  # 0..1, pendant l'écoute
+    heard = Signal(str)  # phrase transcrite (non vide)
+    failed = Signal(str)  # clé de texte : voice.no_speech, voice.mic_error…
+
+    def __init__(self, transcriber: Transcriber, speaker: Speaker,
+                 microphone_name: Callable[[], str] = lambda: "",
+                 language: Callable[[], str] = lambda: "fr",
+                 mic_factory=audio.Microphone,
+                 vad_factory: Callable[[], Callable[[np.ndarray], float]] | None = None,
+                 ready: Callable[[], bool] = models.voice_ready,
+                 parent: QObject | None = None):
+        super().__init__(parent)
+        self.transcriber = transcriber
+        self.speaker = speaker
+        self._microphone_name = microphone_name
+        self._language = language
+        self._mic_factory = mic_factory
+        self._vad_factory = vad_factory or self._silero
+        self._ready = ready
+        self._lock = threading.Lock()
+        self._generation = 0
+        self._mic = None
+        self._state = VoiceState.IDLE
+        self._vad = None
+
+    # --- État -----------------------------------------------------------------
+
+    @property
+    def state(self) -> VoiceState:
+        return self._state
+
+    @property
+    def is_listening(self) -> bool:
+        return self._state in (VoiceState.LISTENING, VoiceState.TRANSCRIBING)
+
+    def available(self) -> bool:
+        """Modèles d'écoute installés."""
+        return self._ready()
+
+    def _set_state(self, generation: int, state: VoiceState) -> None:
+        with self._lock:
+            if generation != self._generation:
+                return
+            self._state = state
+        self.state_changed.emit(state)
+
+    def _next_generation(self) -> int:
+        with self._lock:
+            self._generation += 1
+            return self._generation
+
+    def _current(self, generation: int) -> bool:
+        return generation == self._generation
+
+    # --- Préparation ----------------------------------------------------------
+
+    def _silero(self):
+        if self._vad is None:
+            self._vad = SileroVad(str(models.file_path(models.SILERO_VAD, "silero_vad.onnx")))
+        return self._vad
+
+    def warm_up(self) -> None:
+        """Charge les modèles en arrière-plan pour que la 1re phrase soit rapide."""
+        def work():
+            try:
+                if self._ready():
+                    self._vad_factory()
+                    self.transcriber.warm_up()
+                self.speaker.warm_up(self._language())
+            except Exception:
+                log.exception("Préparation de la voix impossible")
+
+        threading.Thread(target=work, name="voice-warmup", daemon=True).start()
+
+    # --- Écoute ---------------------------------------------------------------
+
+    def listen(self) -> bool:
+        """Ouvre le micro et attend une phrase. False si c'est impossible."""
+        self.stop_speaking()  # Willow se tait quand on lui reparle
+        generation = self._next_generation()
+        self._close_mic()
+        if not self._ready():
+            self._set_state(generation, VoiceState.IDLE)
+            self.failed.emit("voice.not_installed")
+            return False
+
+        frames: queue.Queue = queue.Queue()
+        try:
+            vad = self._vad_factory()
+            mic = self._mic_factory(self._microphone_name(), frames.put)
+            with self._lock:
+                if not self._current(generation):
+                    return False
+                self._mic = mic
+            mic.start()
+        except Exception as exc:
+            log.error("Micro impossible à ouvrir (%s)", type(exc).__name__)
+            self._close_mic()
+            self._set_state(generation, VoiceState.IDLE)
+            self.failed.emit("voice.mic_error")
+            return False
+
+        log.info("Écoute")
+        self._set_state(generation, VoiceState.LISTENING)
+        threading.Thread(target=self._listen_worker, args=(generation, vad, frames),
+                         name="voice-listen", daemon=True).start()
+        return True
+
+    def _listen_worker(self, generation: int, vad, frames: queue.Queue) -> None:
+        detector = UtteranceDetector(vad)
+        started = time.monotonic()
+        phase = Phase.WAITING
+        try:
+            while self._current(generation):
+                try:
+                    frame = frames.get(timeout=0.2)
+                except queue.Empty:
+                    if time.monotonic() - started > 30:  # micro muet ou bloqué
+                        phase = Phase.NO_SPEECH
+                        break
+                    continue
+                phase = detector.feed(frame)
+                self.level.emit(audio.level(frame))
+                if phase not in (Phase.WAITING, Phase.SPEAKING):
+                    break
+        except Exception:
+            log.exception("Erreur pendant l'écoute")
+            phase = None
+        finally:
+            self._close_mic(generation)
+
+        if not self._current(generation):
+            return
+        if phase in (Phase.DONE, Phase.TOO_LONG):
+            self._transcribe(generation, detector.audio())
+        else:
+            self._set_state(generation, VoiceState.IDLE)
+            self.failed.emit("voice.no_speech" if phase is Phase.NO_SPEECH else "voice.error")
+
+    def _transcribe(self, generation: int, sound: np.ndarray) -> None:
+        self._set_state(generation, VoiceState.TRANSCRIBING)
+        log.info("Phrase entendue (%.1f s)", len(sound) / audio.SAMPLE_RATE)
+        try:
+            text = self.transcriber.transcribe(sound)
+        except Exception:
+            log.exception("Transcription impossible")
+            text, error = "", "voice.error"
+        else:
+            error = "voice.not_understood"
+        del sound  # le son ne vit pas plus longtemps que nécessaire
+        if not self._current(generation):
+            return
+        self._set_state(generation, VoiceState.IDLE)
+        if text:
+            self.heard.emit(text)
+        else:
+            self.failed.emit(error)
+
+    def cancel(self) -> None:
+        """Arrête l'écoute en cours (on tape au clavier, barre fermée, pause…)."""
+        if not self.is_listening:
+            return
+        generation = self._next_generation()
+        self._close_mic()
+        log.info("Écoute annulée")
+        self._set_state(generation, VoiceState.IDLE)
+
+    def _close_mic(self, generation: int | None = None) -> None:
+        with self._lock:
+            if generation is not None and not self._current(generation):
+                mic = None  # un autre appel s'en est déjà occupé
+            else:
+                mic, self._mic = self._mic, None
+        if mic is not None:
+            try:
+                mic.stop()
+            except Exception:
+                log.exception("Fermeture du micro impossible")
+
+    # --- Parole ---------------------------------------------------------------
+
+    def speak(self, text: str) -> None:
+        """Dit une réponse (le micro est fermé pendant ce temps)."""
+        if not text:
+            return
+        self.cancel()
+        self.speaker.stop()
+        generation = self._next_generation()
+        language = self._language()
+        self._set_state(generation, VoiceState.SPEAKING)
+
+        def work():
+            try:
+                self.speaker.speak(text, language)
+            except Exception:
+                log.exception("Réponse parlée impossible")
+            self._set_state(generation, VoiceState.IDLE)
+
+        threading.Thread(target=work, name="voice-speak", daemon=True).start()
+
+    def stop_speaking(self) -> None:
+        if self._state is VoiceState.SPEAKING:
+            generation = self._next_generation()
+            self.speaker.stop()
+            self._set_state(generation, VoiceState.IDLE)
+
+    def shutdown(self) -> None:
+        self._next_generation()
+        self._close_mic()
+        self.speaker.stop()
+
+
+def create_controller(settings, translator) -> VoiceController:
+    """Contrôleur réel, branché sur les réglages."""
+    from willow.voice.tts import AutoSpeaker
+
+    speaker = AutoSpeaker(lambda: settings.get("voice.fr_voice"),
+                          lambda: settings.get("voice.speed"))
+    return VoiceController(
+        WhisperTranscriber(fallback_language=lambda: translator.language),
+        speaker,
+        microphone_name=lambda: settings.get("voice.microphone"),
+        language=lambda: translator.language,
+    )

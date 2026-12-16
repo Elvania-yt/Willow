@@ -18,7 +18,9 @@ from PySide6.QtGui import QColor, QCursor, QGuiApplication, QKeyEvent, QPainter,
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from willow.core.i18n import Translator
-from willow.ui.fluent import BodyLabel, LineEdit, PrimaryPushButton, PushButton, isDarkTheme
+from willow.ui.fluent import (
+    BodyLabel, LineEdit, PrimaryPushButton, ProgressBar, PushButton, isDarkTheme,
+)
 
 BAR_WIDTH = 440
 MARGIN = 12
@@ -63,6 +65,7 @@ class CommandBar(QWidget):
     confirmed = Signal(bool)  # True = oui, False = non
     choice_selected = Signal(int)
     closed = Signal()
+    typing_started = Signal()  # une touche tapée pendant l'écoute l'arrête
 
     def __init__(self, translator: Translator, parent: QWidget | None = None):
         super().__init__(parent)
@@ -83,6 +86,14 @@ class CommandBar(QWidget):
         self.edit.setClearButtonEnabled(True)
         self.edit.returnPressed.connect(self._submit)
         self.edit.installEventFilter(self)
+        self.edit.textEdited.connect(lambda _text: self.typing_started.emit())
+
+        # Niveau du micro pendant l'écoute.
+        self.level = ProgressBar(self)
+        self.level.setRange(0, 100)
+        self.level.setValue(0)
+        self.level.hide()
+        self._listening = False
 
         self.response = BodyLabel(self)
         self.response.setWordWrap(True)
@@ -99,6 +110,7 @@ class CommandBar(QWidget):
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
         layout.addWidget(self.edit)
+        layout.addWidget(self.level)
         layout.addWidget(self.response)
         layout.addWidget(self.buttons)
 
@@ -108,6 +120,7 @@ class CommandBar(QWidget):
 
     def open(self) -> None:
         """Ouvre la barre vide, sur l'écran de la souris."""
+        self.stop_listening()
         self.edit.clear()
         self.clear_response()
         self._history_index = len(self._history)
@@ -184,6 +197,53 @@ class CommandBar(QWidget):
         self._reposition()
         self.edit.setFocus()  # on peut aussi taper le numéro ou le nom
 
+    # --- Écoute -----------------------------------------------------------------
+
+    @property
+    def is_listening(self) -> bool:
+        return self._listening
+
+    def show_listening(self) -> None:
+        """Le micro est ouvert : « Je t'écoute… » et la barre de niveau.
+
+        Une question affichée reste visible : on peut y répondre de vive voix."""
+        self._listening = True
+        self.edit.clear()
+        self.edit.setPlaceholderText(self._tr.tr("bar.listening"))
+        self.level.setValue(0)
+        self.level.show()
+        if self.isVisible():
+            self._reposition()
+
+    def set_level(self, value: float) -> None:
+        if self._listening:
+            self.level.setValue(int(max(0.0, min(1.0, value)) * 100))
+
+    def show_transcribing(self) -> None:
+        if self._listening:
+            self.edit.setPlaceholderText(self._tr.tr("bar.transcribing"))
+            self.level.hide()
+            self.set_busy(True)
+
+    def stop_listening(self) -> None:
+        """Fin de l'écoute (sans phrase) : la barre redevient une barre de texte."""
+        if not self._listening:
+            return
+        self._listening = False
+        self.level.hide()
+        self.set_busy(False)
+        self.retranslate()
+        if self.isVisible():
+            self._reposition()
+
+    def show_heard(self, text: str) -> None:
+        """Phrase comprise à l'oral : affichée dans la saisie, puis exécutée."""
+        self.stop_listening()
+        self._remember(text)
+        self.edit.setText(text)
+        self.edit.selectAll()  # taper la remplace
+        self.set_busy(True)
+
     def set_busy(self, busy: bool) -> None:
         self.edit.setReadOnly(busy)
 
@@ -197,6 +257,7 @@ class CommandBar(QWidget):
         emit()
 
     def hideEvent(self, event) -> None:
+        self.stop_listening()
         self.closed.emit()
         super().hideEvent(event)
 
@@ -225,13 +286,16 @@ class CommandBar(QWidget):
         text = self.edit.text().strip()
         if not text or self.edit.isReadOnly():
             return
+        self._remember(text)
+        self.edit.clear()
+        self.set_busy(True)
+        self.submitted.emit(text)
+
+    def _remember(self, text: str) -> None:
         if not self._history or self._history[-1] != text:
             self._history.append(text)
             del self._history[:-HISTORY_SIZE]
         self._history_index = len(self._history)
-        self.edit.clear()
-        self.set_busy(True)
-        self.submitted.emit(text)
 
     def clear_history(self) -> None:
         """Bouton « Effacer l'historique » : oublie aussi les commandes de la session."""
@@ -276,7 +340,8 @@ class CommandBar(QWidget):
         super().changeEvent(event)
 
     def retranslate(self) -> None:
-        self.edit.setPlaceholderText(self._tr.tr("bar.placeholder"))
+        key = "bar.listening" if self._listening else "bar.placeholder"
+        self.edit.setPlaceholderText(self._tr.tr(key))
 
     # --- Dessin ---------------------------------------------------------------
 

@@ -75,7 +75,8 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 - Python du projet : `.venv\Scripts\python.exe` (venv créé depuis Python 3.14).
 - Lancer : `.venv\Scripts\python.exe -m willow`, ou double-clic sur `Willow.pyw` (sans console ; se relance avec le Python du venv). Tests : `.venv\Scripts\python.exe -m pytest`.
 - Démarrage avec Windows : valeur « Willow » dans `HKCU\...\CurrentVersion\Run` (`core/autostart.py`), qui lance `Willow.pyw --autostart`. Une instance avec `WILLOW_DATA_DIR` (essais) ne touche jamais au registre.
-- État : **V1 terminée (1.0.0)**. `tests/test_v1_acceptance.py` passe chaque exemple V1 du cahier des charges par Willow entier. Prochaine version : V1.5 (voix).
+- État : **V1 terminée (1.0.0)**. `tests/test_v1_acceptance.py` passe chaque exemple V1 du cahier des charges par Willow entier. **V1.5 en cours : étapes 1 à 5 faites** (modèles, micro, transcription, raccourci pour parler, réponses parlées). Suite : étape 6.
+- Modèles de la voix : `python -m willow.voice.models [download|status]`, ou le bouton du panneau (section Voix).
 - Git n'est pas dans le PATH de toutes les sessions : `C:\Users\rafae\AppData\Local\Programs\Git\cmd\git.exe`.
 - Dépendances validées hors tableau : `pywin32` (lien .lnk, Windows Search, applis du Store) et `pytest` (dev uniquement).
 
@@ -100,12 +101,18 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 - Critère de fin : toutes les commandes V1 marchent à la voix, en français et en anglais, par le raccourci et par « Willow », sur le PC du propriétaire ; tous les tests passent.
 - Tout le code vocal dans `willow/voice/`. La voix n'est qu'une entrée (micro → texte) et une sortie (réponse → parole) : cerveau, répartiteur et plugins ne changent pas.
 - Plan en 11 étapes : 1 modèles · 2 micro + section Écoute · 3 transcription · 4 raccourci pour parler · 5 réponses parlées · 6 dialogues à la voix · 7 signal de réveil · 8 entraînement du mot d'éveil · 9 écoute permanente + pause en plein écran · 10 assistant et panneau · 11 finitions (recette vocale, 1.5.0).
-- Modèles (~600 Mo : faster-whisper **small** int8, voix Piper FR et EN, mot d'éveil) : **un seul téléchargement, avec l'accord de l'utilisateur**, depuis Hugging Face, dans `%APPDATA%\Willow\models`. Aucun autre accès réseau. L'installeur V3 pourra les inclure.
+- Modèles (~440 Mo : Whisper **small** int8 en ONNX, détecteur de parole Silero, voix Piper siwis et tom (FR) et lessac (EN), plus le mot d'éveil à venir), révisions et empreintes figées dans `voice/models.py` : **un seul téléchargement, avec l'accord de l'utilisateur**, depuis Hugging Face, dans `%APPDATA%\Willow\models`. Aucun autre accès réseau. L'installeur V3 pourra les inclure.
 - Transcription sur le **processeur par défaut** (la carte graphique reste aux jeux, et les PC des proches n'ont pas forcément de NVIDIA) ; GPU en option plus tard.
 - **Un seul raccourci** : `Ctrl+Alt+Espace` ouvre la barre et écoute ; taper une lettre arrête l'écoute.
-- Dépendances validées : `faster-whisper`, `openwakeword`, `piper-tts`, `sounddevice`, `numpy`.
+- Dépendances validées : `onnx-asr` (remplace `faster-whisper`), `onnxruntime`, `openwakeword`, `piper-tts`, `sounddevice`, `numpy`.
+- **Contrôle intelligent des applications (Smart App Control) est actif sur le PC du propriétaire et doit le rester.** Il bloque les DLL non signées de `ctranslate2` et `av` : faster-whisper est impossible. Whisper tourne donc via `onnx-asr` sur `onnxruntime` (signé Microsoft). Vérifier toute nouvelle dépendance à DLL sur ce PC avant de l'adopter. En V3, un exe Willow non signé risque d'être bloqué de la même façon chez les proches (prévoir la signature).
+- Reconnaissance guidée (`voice/stt.py`) : une phrase d'exemple (« Willow, ouvre… Oui. Non. ») est donnée à Whisper avant chaque écoute, et la langue est limitée au français et à l'anglais. Cela passe par l'intérieur d'`onnx-asr` 0.13 (repli sur l'API publique s'il change). Revers : sur un quasi-silence, Whisper peut sortir un mot de l'exemple (« Oui ») ; le détecteur de parole et un seuil de volume l'empêchent, et l'étape 6 doit garder la confirmation vocale stricte.
+- `clean_transcript` corrige les erreurs fréquentes (« Willow » entendu « Ouilot », « Oui, l'eau »… ; « Mets » entendu « Mais » devant un article) et jette les phrases inventées par Whisper (« Sous-titres réalisés par… »).
+- Raccourci : barre fermée → s'ouvre et écoute ; barre ouverte sans écoute → réécoute (pour répondre à une question) ; pendant l'écoute → ferme. Sans modèles ou en mode « Texte seulement », c'est la barre de texte de la V1.
+- Micro ouvert seulement pendant une écoute, fermé en pause, quand on tape, quand la barre se ferme et quand Willow parle.
+- Tests : `tests/conftest.py` interdit les flux `sounddevice`, la voix SAPI et le réseau. Les tests qui demandent les vrais modèles (`tests/voice_helpers.py`) les lisent dans `%APPDATA%\Willow\models` et sont sautés s'ils manquent ; les phrases « dites » sont fabriquées par Piper en mémoire.
 - Mot d'éveil « Willow » : modèle openWakeWord personnalisé, entraîné sur le PC du propriétaire (RTX 5060) dans un environnement séparé, supprimé ensuite. **Ne lancer l'entraînement que lorsque le propriétaire confirme qu'il ne joue pas.**
-- Vie privée et sécurité : le son n'est jamais écrit sur disque ni dans les journaux. Claude n'écoute jamais le micro du propriétaire ; les tests n'utilisent ni micro ni haut-parleurs (voix de synthèse lues depuis des fichiers). Les essais au micro sont faits par le propriétaire.
+- Vie privée et sécurité : le son n'est jamais écrit sur disque ni dans les journaux. Claude n'écoute jamais le micro du propriétaire ; les tests n'utilisent ni micro ni haut-parleurs (voix de synthèse fabriquées en mémoire). Les essais au micro sont faits par le propriétaire.
 - Willow ne parle que si on lui a parlé, et coupe le micro pendant qu'il parle. Une confirmation vocale exige un « oui » net ; au moindre doute il redemande et n'agit pas.
 
 ## Méthode de travail

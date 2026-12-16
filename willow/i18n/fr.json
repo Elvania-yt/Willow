@@ -229,5 +229,59 @@
     "sober": "Willow est prêt. Appuie sur {combo} pour lui écrire.",
     "butler": "Je suis à votre service. Appuyez sur {combo} pour m'écrire.",
     "casual": "C'est bon, je suis prêt ! Fais {combo} pour m'écrire."
+  },
+  "bar.listening": {
+    "sober": "Je t'écoute…",
+    "butler": "Je vous écoute…",
+    "casual": "Vas-y, je t'écoute !"
+  },
+  "bar.transcribing": "Un instant…",
+  "voice.no_speech": {
+    "sober": "Je n'ai rien entendu.",
+    "butler": "Je n'ai rien entendu, pardonnez-moi.",
+    "casual": "J'ai rien entendu…"
+  },
+  "voice.not_understood": {
+    "sober": "Je n'ai pas compris ce que tu as dit.",
+    "butler": "Pardonnez-moi, je n'ai pas saisi.",
+    "casual": "Désolé, j'ai pas capté."
+  },
+  "voice.mic_error": "Impossible d'ouvrir le micro. Vérifie-le dans les réglages, section Voix.",
+  "voice.error": "La voix a eu un souci. Tu peux écrire ta commande.",
+  "voice.not_installed": "La voix n'est pas encore installée : télécharge-la dans les réglages, section Voix.",
+  "panel.voice": "Voix",
+  "panel.voice.models": "Modèles de la voix",
+  "panel.voice.models.installed": "Installés ({size} Mo). Tout fonctionne sur ce PC, sans Internet.",
+  "panel.voice.models.missing": "À télécharger une seule fois depuis Hugging Face ({size} Mo). Ensuite, rien ne quitte ce PC.",
+  "panel.voice.models.download": "Télécharger",
+  "panel.voice.models.progress": "Téléchargement : {done} / {total} Mo",
+  "panel.voice.models.failed": "Téléchargement échoué. Vérifie la connexion et réessaie.",
+  "panel.voice.mode": "Mode d'écoute",
+  "panel.voice.mode.desc": "Le micro n'est ouvert que pendant l'écoute, jamais en continu.",
+  "panel.voice.mode.hotkey": "Raccourci : parler",
+  "panel.voice.mode.text": "Texte seulement",
+  "panel.voice.mic": "Micro",
+  "panel.voice.mic.desc": "Le micro qui t'écoute.",
+  "panel.voice.mic.default": "Micro par défaut de Windows",
+  "panel.voice.mic_test": "Tester le micro",
+  "panel.voice.mic_test.desc": "Parle : la barre doit bouger. Rien n'est enregistré.",
+  "panel.voice.mic_test.start": "Tester",
+  "panel.voice.mic_test.stop": "Arrêter",
+  "panel.voice.speak": "Réponses parlées",
+  "panel.voice.speak.desc": "Willow répond à voix haute quand tu lui as parlé.",
+  "panel.voice.voice": "Voix française",
+  "panel.voice.voice.desc": "En anglais, Willow utilise la voix Lessac.",
+  "panel.voice.voice.siwis": "Siwis (femme)",
+  "panel.voice.voice.tom": "Tom (homme)",
+  "panel.voice.speed": "Vitesse de la voix",
+  "panel.voice.speed.desc": "100 % = vitesse normale.",
+  "panel.voice.percent": "{n} %",
+  "panel.voice.preview": "Écouter un exemple",
+  "panel.voice.preview.desc": "Willow dit une phrase avec la voix et la vitesse choisies.",
+  "panel.voice.preview.button": "Écouter",
+  "panel.voice.sample": {
+    "sober": "Bonjour, je suis Willow. Voici ma voix.",
+    "butler": "Bonjour, je suis Willow, à votre service.",
+    "casual": "Salut, c'est Willow ! Voilà ma voix."
   }
 }

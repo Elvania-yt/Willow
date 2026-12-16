@@ -77,6 +77,13 @@ SCHEMA: tuple[Setting, ...] = (
     Setting("files.forbidden_folders", [], synced=False),
     # Confidentialité
     Setting("privacy.history_enabled", True, synced=True),
+    # Voix (V1.5). Le micro choisi est propre à la machine.
+    Setting("voice.mode", "hotkey", synced=True, choices=("hotkey", "text")),
+    Setting("voice.microphone", "", synced=False),
+    Setting("voice.speak", True, synced=True),
+    Setting("voice.fr_voice", "fr_FR-siwis-medium", synced=True,
+            choices=("fr_FR-siwis-medium", "fr_FR-tom-medium")),
+    Setting("voice.speed", 100, synced=True, minimum=50, maximum=200),
 )
 
 _BY_KEY: dict[str, Setting] = {s.key: s for s in SCHEMA}
