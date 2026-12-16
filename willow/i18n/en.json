@@ -219,5 +219,15 @@
   "panel.autostart_delay": "Delayed start",
   "panel.autostart_delay.desc": "Lets Windows finish starting before Willow launches.",
   "panel.seconds": "{n} seconds",
-  "panel.minutes": "{n} min"
+  "panel.minutes": "{n} min",
+  "first_run.title": "Welcome to Willow",
+  "first_run.welcome": "Hi, I'm Willow!",
+  "first_run.intro": "A few quick settings before we start. You can change everything later in my settings (right-click my leaf, near the clock).",
+  "first_run.later": "Listening mode and microphone will come with voice.",
+  "first_run.start": "Let's go",
+  "first_run.ready": {
+    "sober": "Willow is ready. Press {combo} to type a command.",
+    "butler": "At your service. Press {combo} to write to me.",
+    "casual": "All set! Hit {combo} to talk to me."
+  }
 }

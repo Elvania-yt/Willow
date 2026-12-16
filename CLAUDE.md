@@ -73,7 +73,9 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 ## Commandes
 
 - Python du projet : `.venv\Scripts\python.exe` (venv créé depuis Python 3.14).
-- Lancer : `.venv\Scripts\python.exe -m willow`. Tests : `.venv\Scripts\python.exe -m pytest`.
+- Lancer : `.venv\Scripts\python.exe -m willow`, ou double-clic sur `Willow.pyw` (sans console ; se relance avec le Python du venv). Tests : `.venv\Scripts\python.exe -m pytest`.
+- Démarrage avec Windows : valeur « Willow » dans `HKCU\...\CurrentVersion\Run` (`core/autostart.py`), qui lance `Willow.pyw --autostart`. Une instance avec `WILLOW_DATA_DIR` (essais) ne touche jamais au registre.
+- État : **V1 terminée (1.0.0)**. `tests/test_v1_acceptance.py` passe chaque exemple V1 du cahier des charges par Willow entier. Prochaine version : V1.5 (voix).
 - Git n'est pas dans le PATH de toutes les sessions : `C:\Users\rafae\AppData\Local\Programs\Git\cmd\git.exe`.
 - Dépendances validées hors tableau : `pywin32` (lien .lnk, Windows Search, applis du Store) et `pytest` (dev uniquement).
 

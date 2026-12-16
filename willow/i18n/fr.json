@@ -219,5 +219,15 @@
   "panel.autostart_delay": "Délai du démarrage différé",
   "panel.autostart_delay.desc": "Laisse Windows finir de s'ouvrir avant de lancer Willow.",
   "panel.seconds": "{n} secondes",
-  "panel.minutes": "{n} min"
+  "panel.minutes": "{n} min",
+  "first_run.title": "Bienvenue dans Willow",
+  "first_run.welcome": "Bonjour, je suis Willow !",
+  "first_run.intro": "Quelques réglages rapides avant de commencer. Tout se change ensuite dans mes réglages (clic droit sur ma feuille, près de l'horloge).",
+  "first_run.later": "Le mode d'écoute et le micro arriveront avec la voix.",
+  "first_run.start": "C'est parti",
+  "first_run.ready": {
+    "sober": "Willow est prêt. Appuie sur {combo} pour lui écrire.",
+    "butler": "Je suis à votre service. Appuyez sur {combo} pour m'écrire.",
+    "casual": "C'est bon, je suis prêt ! Fais {combo} pour m'écrire."
+  }
 }

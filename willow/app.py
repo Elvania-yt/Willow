@@ -89,6 +89,8 @@ class WillowApp:
     def _run_main(self, name: str) -> int:
         self.setup(name)
         self._allow_ctrl_c()
+        if not self.settings.get("general.first_run_done"):
+            QTimer.singleShot(300, self.show_first_run)
         log.info("Willow %s prêt", __version__)
         code = self.qt_app.exec()
         self.shutdown()
@@ -288,6 +290,22 @@ class WillowApp:
         # Différé : on est peut-être dans un signal d'une liste du panneau, qu'on
         # ne peut pas détruire pendant qu'elle émet.
         QTimer.singleShot(0, self._rebuild_panel)
+
+    def show_first_run(self) -> None:
+        """Premier lancement : quelques réglages, puis comment ouvrir la barre."""
+        from willow.ui.first_run import FirstRunDialog
+
+        self.first_run = FirstRunDialog(self.settings, self.translator,
+                                        lambda: self.hotkey.current)
+        self.first_run.finished.connect(lambda *_: self._first_run_done())
+        self.first_run.show()
+        self.first_run.raise_()
+        self.first_run.activateWindow()
+
+    def _first_run_done(self) -> None:
+        current = self.hotkey.current
+        combo = hotkey_label(current, self.translator) if current else "?"
+        self.tray.show_message(self.translator.tr("first_run.ready", combo=combo))
 
     def apply_autostart_setting(self) -> None:
         """Registre en accord avec le réglage (et chemin à jour si le projet a bougé)."""
