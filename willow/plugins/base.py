@@ -12,13 +12,19 @@ ponctuation n'ont pas d'importance.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING, Callable
 
+from willow.core import forbidden
+
 if TYPE_CHECKING:
+    from willow.core.history import History
     from willow.core.i18n import Translator
     from willow.core.settings import Settings
+
+log = logging.getLogger("willow.plugins")
 
 
 @dataclass(frozen=True)
@@ -102,6 +108,8 @@ class PluginContext:
     # Notification hors de la barre (minuteur, rappel). Fourni par l'application,
     # utilisable depuis n'importe quel thread.
     notifier: Callable[[str], None] | None = None
+    # Historique et apprentissage (None : rien n'est noté ni appris).
+    history: History | None = None
 
     def tr(self, key: str, **params) -> str:
         return self.translator.tr(key, **params)
@@ -109,6 +117,40 @@ class PluginContext:
     def notify(self, text: str) -> None:
         if self.notifier is not None:
             self.notifier(text)
+
+    # --- Dossiers interdits -----------------------------------------------------
+
+    def forbidden_folders(self) -> list[str]:
+        return list(self.settings.get(forbidden.SETTING) or [])
+
+    def is_forbidden(self, path: str) -> bool:
+        return forbidden.is_forbidden(path, self.forbidden_folders())
+
+    # --- Apprentissage : une panne de la base ne casse jamais une commande ---------
+
+    def _history_call(self, name: str, *args, default=None):
+        if self.history is None:
+            return default
+        try:
+            return getattr(self.history, name)(*args)
+        except Exception:
+            log.exception("Historique indisponible (%s)", name)
+            return default
+
+    def record_command(self, text: str, intent: str) -> None:
+        self._history_call("record_command", text, intent)
+
+    def record_use(self, kind: str, key: str) -> None:
+        self._history_call("record_use", kind, key)
+
+    def usage_boost(self, kind: str, key: str) -> float:
+        return self._history_call("usage_boost", kind, key, default=0.0)
+
+    def learn(self, kind: str, phrase: str, target: str) -> None:
+        self._history_call("learn", kind, phrase, target)
+
+    def learned(self, kind: str, phrase: str) -> str | None:
+        return self._history_call("learned", kind, phrase)
 
     def plugin(self, plugin_id: str) -> Plugin | None:
         return next((p for p in self.plugins if p.id == plugin_id), None)

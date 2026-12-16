@@ -79,6 +79,11 @@ class Dispatcher:
                 return self.answer_choice(index)
 
         result = self.brain.parse(text)
+        if not result.understood:
+            # Correction acceptée une fois (« Tu voulais dire… ? » + oui) : retenue.
+            alias = self.ctx.learned("alias", text)
+            if alias:
+                result = self.brain.parse(alias)
         log.info("Commande comprise : %s (score %.0f)", result.intent, result.score)
 
         if result.intent == CANCEL:
@@ -95,6 +100,7 @@ class Dispatcher:
             return self._remember(self._not_understood(text, result.suggestion))
 
         plugin, spec = self._intents[result.intent]
+        self.ctx.record_command(text, result.intent)
         if spec.confirm:
             question = self.ctx.tr(spec.confirm_key or "confirm.generic")
             return self._remember(confirm(question, lambda: self.run(plugin, spec, result.params)))
@@ -163,9 +169,13 @@ class Dispatcher:
             self._pending = None
         return self._pending
 
+    def _accept_suggestion(self, text: str, suggestion: str) -> Response:
+        self.ctx.learn("alias", text, suggestion)
+        return self.handle(suggestion)
+
     def _not_understood(self, text: str, suggestion: str | None) -> Response:
         message = self.ctx.tr("brain.not_understood", text=text.strip())
         if suggestion:
             question = f"{message} {self.ctx.tr('brain.did_you_mean', suggestion=suggestion)}"
-            return confirm(question, lambda: self.handle(suggestion))
+            return confirm(question, lambda: self._accept_suggestion(text, suggestion))
         return error(message)

@@ -10,7 +10,9 @@ from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
 from willow import __version__
 from willow.core.activation import ActivationServer, notify_running_instance
+from willow.core import forbidden
 from willow.core.dispatcher import Dispatcher
+from willow.core.history import History
 from willow.core.hotkey import GlobalHotkey, Hotkey, HotkeyError, RegisterResult
 from willow.core.i18n import Translator, resolve_language
 from willow.core.paths import settings_path
@@ -98,8 +100,16 @@ class WillowApp:
             log.error("Zone de notification indisponible")
 
         self.bar = CommandBar(self.translator)
+        # Chemins des dossiers interdits masqués dans tout le journal.
+        self.log_filter = forbidden.RedactingFilter(
+            lambda: self.settings.get(forbidden.SETTING))
+        for handler in logging.getLogger().handlers:
+            handler.addFilter(self.log_filter)
+
         self.notifier = Notifier()
-        ctx = PluginContext(self.settings, self.translator, notifier=self.notifier)
+        self.history = History(self.settings)
+        ctx = PluginContext(self.settings, self.translator, notifier=self.notifier,
+                            history=self.history)
         self.dispatcher = Dispatcher(create_plugins(), ctx)
         self.runner = CommandRunner(self.dispatcher)
         self.runner.finished.connect(self.show_response)
@@ -149,6 +159,8 @@ class WillowApp:
                 log.exception("Arrêt du plugin %s impossible", plugin.id)
         self.hotkey.close()
         self.server.close()
+        for handler in logging.getLogger().handlers:
+            handler.removeFilter(self.log_filter)
         self.tray.hide()
         self.bar.hide()
         if self.panel is not None:
@@ -216,7 +228,9 @@ class WillowApp:
 
     def open_settings(self, page: str | None = None) -> None:
         if self.panel is None:
-            self.panel = SettingsWindow(self.settings, self.translator, lambda: self.hotkey.current)
+            self.panel = SettingsWindow(self.settings, self.translator,
+                                        lambda: self.hotkey.current,
+                                        clear_history=self.clear_history)
             self.panel.quit_requested.connect(lambda: self.quit())
         if page:
             self.panel.show_page(page)
@@ -247,6 +261,9 @@ class WillowApp:
         elif key == "general.hotkey":
             self.apply_hotkey_setting()
             return
+        elif key == forbidden.SETTING:
+            self._safely(self.history.purge_forbidden, "oubli des dossiers interdits")
+            return
         else:
             return
         self.tray.retranslate()
@@ -254,6 +271,17 @@ class WillowApp:
         # Différé : on est peut-être dans un signal d'une liste du panneau, qu'on
         # ne peut pas détruire pendant qu'elle émet.
         QTimer.singleShot(0, self._rebuild_panel)
+
+    def clear_history(self) -> None:
+        self._safely(self.history.clear, "effacement de l'historique")
+        self.bar.clear_history()
+
+    @staticmethod
+    def _safely(action, label: str) -> None:
+        try:
+            action()
+        except Exception:
+            log.exception("Échec : %s", label)
 
     # --- Divers ---------------------------------------------------------------
 

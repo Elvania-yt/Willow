@@ -6,7 +6,14 @@ from typing import Any, Callable
 
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
-from willow.ui.fluent import ComboBox, PushButton, ScrollArea, SettingCard, SettingCardGroup
+from willow.ui.fluent import (
+    ComboBox,
+    PushButton,
+    ScrollArea,
+    SettingCard,
+    SettingCardGroup,
+    SwitchButton,
+)
 
 
 class ComboCard(SettingCard):
@@ -44,6 +51,21 @@ class ButtonCard(SettingCard):
         self.hBoxLayout.addSpacing(16)
 
 
+class SwitchCard(SettingCard):
+    """Carte avec un interrupteur (textes « Activé » / « Désactivé »)."""
+
+    def __init__(self, icon, title: str, content: str | None, checked: bool,
+                 on_change: Callable[[bool], None], on_text: str, off_text: str, parent=None):
+        super().__init__(icon, title, content, parent)
+        self.switch = SwitchButton(parent=self)
+        self.switch.setOnText(on_text)
+        self.switch.setOffText(off_text)
+        self.switch.setChecked(checked)
+        self.switch.checkedChanged.connect(lambda value: on_change(bool(value)))
+        self.hBoxLayout.addWidget(self.switch)
+        self.hBoxLayout.addSpacing(16)
+
+
 class SettingsPage(ScrollArea):
     """Page défilante qui empile des groupes de cartes."""
 
@@ -65,4 +87,15 @@ class SettingsPage(ScrollArea):
         for card in cards:
             group.addSettingCard(card)
         self.layout_.insertWidget(self.layout_.count() - 1, group)
+        return group
+
+    def replace_group(self, old: QWidget, title: str, cards: list[QWidget]) -> SettingCardGroup:
+        """Reconstruit un groupe à la même place (liste qui change)."""
+        index = self.layout_.indexOf(old)
+        self.layout_.removeWidget(old)
+        old.deleteLater()
+        group = SettingCardGroup(title, self.view)
+        for card in cards:
+            group.addSettingCard(card)
+        self.layout_.insertWidget(index, group)
         return group

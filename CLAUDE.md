@@ -55,6 +55,9 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 - Cerveau : sur un texte court (moins de 5 lettres), il n'accepte que des mots exacts. Ainsi « ou » ne devient jamais « oui ». Ne pas assouplir.
 - `tests/test_phrases.py` vérifie que **chaque formulation déclarée** donne sa propre intention. Ajouter au tableau `PHRASES` les variantes FR/EN de chaque nouveau plugin.
 - Les tests bloquent `os.startfile`, `webbrowser` et les programmes autres que Python (`tests/conftest.py`) : un test ne doit jamais lancer quoi que ce soit sur le PC. Injecter un faux lanceur dans le plugin.
+- Notifications hors barre (minuteur, rappel) : `ctx.notify(texte)`, utilisable depuis n'importe quel thread. Un plugin qui lance un thread l'arrête dans `stop()`.
+- Apprentissage : `ctx.record_use(kind, clé)` quand une chose est ouverte, `ctx.usage_boost()` pour départager (jusqu'à +3, seulement au-dessus de 60). Les choix dans une liste et les « Tu voulais dire… ? » acceptés sont retenus via `open.remembered()`. Ces appels ne lèvent jamais d'erreur et ne font rien si l'historique est désactivé.
+- Fichiers : tout chemin passe par `ctx.is_forbidden()` avant d'être proposé, ouvert ou noté. **Ne jamais journaliser un chemin ou un nom de fichier, ni le texte d'un rappel.** Le filtre `forbidden.RedactingFilter` n'est qu'un filet de sécurité.
 
 ## Textes et langues
 
@@ -63,7 +66,7 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 
 ## Données et sécurité
 
-- Les données de Willow vivent dans `%APPDATA%\Willow` (réglages, historique, journaux dans `logs\`). **Ne jamais écrire dans les dossiers de l'utilisateur.**
+- Les données de Willow vivent dans `%APPDATA%\Willow` (réglages `settings.json`, base SQLite `willow.db` pour rappels, historique et apprentissage, journaux dans `logs\`). **Ne jamais écrire dans les dossiers de l'utilisateur.**
 - Les réglages synchronisables (panneau, alias, personnalité, voix, langue) sont regroupés dans un même module, séparés des réglages propres à la machine (dossiers interdits, historique), pour préparer la V4.
 - Chaque erreur est journalisée avec la version de Willow.
 

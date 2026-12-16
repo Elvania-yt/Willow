@@ -22,6 +22,26 @@ SCHEMA = (
         done INTEGER NOT NULL DEFAULT 0
     )""",
     "CREATE INDEX IF NOT EXISTS reminders_due ON reminders (done, due)",
+    """CREATE TABLE IF NOT EXISTS history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ts TEXT NOT NULL,
+        text TEXT NOT NULL,
+        intent TEXT NOT NULL
+    )""",
+    """CREATE TABLE IF NOT EXISTS usage (
+        kind TEXT NOT NULL,       -- app, file…
+        key TEXT NOT NULL,
+        count INTEGER NOT NULL,
+        last_used TEXT NOT NULL,
+        PRIMARY KEY (kind, key)
+    )""",
+    """CREATE TABLE IF NOT EXISTS learned (
+        kind TEXT NOT NULL,       -- alias (phrase corrigée), choice (choix dans une liste)
+        phrase TEXT NOT NULL,
+        target TEXT NOT NULL,
+        created TEXT NOT NULL,
+        PRIMARY KEY (kind, phrase)
+    )""",
 )
 
 
@@ -34,6 +54,8 @@ class Database:
         """Connexion dans une transaction (validée à la sortie, annulée sur erreur)."""
         with closing(sqlite3.connect(self.path, timeout=5)) as conn:
             conn.row_factory = sqlite3.Row
+            # Effacer l'historique l'efface vraiment du fichier (pas seulement de l'index).
+            conn.execute("PRAGMA secure_delete = ON")
             self._ensure_schema(conn)
             with conn:
                 yield conn

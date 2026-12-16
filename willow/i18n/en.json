@@ -184,5 +184,21 @@
   "reminders.none": "No pending reminders.",
   "reminders.which": "Which reminder should I cancel?",
   "reminders.not_found": "I couldn't find a reminder “{text}”.",
-  "reminders.confirm_cancel_all": "Cancel all your reminders?"
+  "reminders.confirm_cancel_all": "Cancel all your reminders?",
+  "panel.files": "Files",
+  "panel.privacy": "Privacy",
+  "panel.forbidden": "Forbidden folders",
+  "panel.forbidden.desc": "Willow never searches them and never records them.",
+  "panel.forbidden.add": "Add a folder",
+  "panel.forbidden.list": "Forbidden folders",
+  "panel.forbidden.none": "No forbidden folder yet.",
+  "panel.forbidden.remove": "Remove",
+  "panel.history": "History and learning",
+  "panel.history.desc": "Remembers your commands, habits and corrections. Nothing leaves this PC.",
+  "panel.on": "On",
+  "panel.off": "Off",
+  "panel.clear_history": "Clear history",
+  "panel.clear_history.desc": "Forgets commands, habits and corrections. Keeps settings and reminders.",
+  "panel.clear_history.button": "Clear",
+  "panel.clear_history.confirm": "Clear all history and everything Willow has learned?"
 }

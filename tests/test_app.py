@@ -132,3 +132,34 @@ def test_timer_notification_reaches_tray_from_worker_thread(app, qapp, monkeypat
     assert not app.bar.isVisible()  # minuteur lancé : silencieux
     assert process_events_until(qapp, lambda: shown, timeout_ms=5000)
     assert shown == ["Minuteur de 1 seconde terminé."]
+
+
+def test_clear_history_from_app(app, qapp):
+    _submit(app, qapp, "Willow, pause")
+    assert app.history.commands()
+    app.clear_history()
+    assert app.history.commands() == []
+    assert app.bar._history == []
+
+
+def test_forbidden_paths_redacted_in_log_and_purged(app, tmp_path):
+    import logging
+
+    from willow.core import forbidden
+
+    secret = r"C:\Users\me\Perso"
+    app.history.record_use("file", secret + r"\journal.txt")
+    log_file = tmp_path / "redact.log"
+    handler = logging.FileHandler(log_file, encoding="utf-8")
+    root = logging.getLogger()
+    root.addHandler(handler)
+    handler.addFilter(app.log_filter)
+    try:
+        app.settings.set(forbidden.SETTING, [secret])
+        logging.getLogger("willow.test").warning("Fichier %s", secret + r"\journal.txt")
+    finally:
+        root.removeHandler(handler)
+        handler.close()
+    assert "journal" not in log_file.read_text(encoding="utf-8")
+    app.settings.set(forbidden.SETTING, [])
+    assert app.history.usage_boost("file", secret + r"\journal.txt") == 0  # oublié

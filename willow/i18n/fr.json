@@ -184,5 +184,21 @@
   "reminders.none": "Aucun rappel en attente.",
   "reminders.which": "Quel rappel annuler ?",
   "reminders.not_found": "Je n'ai pas trouvé de rappel « {text} ».",
-  "reminders.confirm_cancel_all": "Annuler tous tes rappels ?"
+  "reminders.confirm_cancel_all": "Annuler tous tes rappels ?",
+  "panel.files": "Fichiers",
+  "panel.privacy": "Confidentialité",
+  "panel.forbidden": "Dossiers interdits",
+  "panel.forbidden.desc": "Willow n'y cherche jamais et ne les note nulle part.",
+  "panel.forbidden.add": "Ajouter un dossier",
+  "panel.forbidden.list": "Dossiers interdits",
+  "panel.forbidden.none": "Aucun dossier interdit pour l'instant.",
+  "panel.forbidden.remove": "Retirer",
+  "panel.history": "Historique et apprentissage",
+  "panel.history.desc": "Retient tes commandes, tes habitudes et tes corrections. Rien ne quitte ce PC.",
+  "panel.on": "Activé",
+  "panel.off": "Désactivé",
+  "panel.clear_history": "Effacer l'historique",
+  "panel.clear_history.desc": "Oublie commandes, habitudes et corrections. Garde réglages et rappels.",
+  "panel.clear_history.button": "Effacer",
+  "panel.clear_history.confirm": "Effacer tout l'historique et ce que Willow a appris ?"
 }

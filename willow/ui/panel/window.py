@@ -1,8 +1,7 @@
 """Fenêtre du panneau de contrôle : une page par section.
 
 Le panneau ne fait qu'écrire dans les réglages. C'est l'application qui
-écoute les réglages et applique les changements (langue, raccourci…). Les
-sections des étapes suivantes (Fichiers, Confidentialité…) s'ajoutent ici.
+écoute les réglages et applique les changements (langue, raccourci…).
 """
 
 from __future__ import annotations
@@ -13,16 +12,18 @@ from typing import Callable
 
 from PySide6.QtCore import QUrl, Signal
 from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QFileDialog
 
 from willow import __version__
+from willow.core import forbidden
 from willow.core.hotkey import Hotkey, HotkeyError
 from willow.core.i18n import Translator
 from willow.core.paths import logs_dir
 from willow.core.report import report_mailto
 from willow.core.settings import Settings
-from willow.ui.fluent import FluentIcon, FluentWindow
+from willow.ui.fluent import FluentIcon, FluentWindow, MessageBox
 from willow.ui.icons import app_icon
-from willow.ui.panel.cards import ButtonCard, ComboCard, SettingsPage
+from willow.ui.panel.cards import ButtonCard, ComboCard, SettingsPage, SwitchCard
 from willow.ui.panel.hotkey_dialog import HotkeyDialog
 
 log = logging.getLogger("willow.panel")
@@ -32,11 +33,17 @@ class SettingsWindow(FluentWindow):
     quit_requested = Signal()
 
     def __init__(self, settings: Settings, translator: Translator,
-                 current_hotkey: Callable[[], Hotkey | None]):
+                 current_hotkey: Callable[[], Hotkey | None],
+                 clear_history: Callable[[], None] | None = None,
+                 pick_folder: Callable[[], str | None] | None = None,
+                 ask_yes_no: Callable[[str, str], bool] | None = None):
         super().__init__()
         self._settings = settings
         self._tr = translator
         self._current_hotkey = current_hotkey
+        self._clear_history = clear_history or (lambda: None)
+        self._pick_folder = pick_folder or self._choose_folder
+        self._ask_yes_no = ask_yes_no or self._message_box
 
         self.setWindowTitle(translator.tr("panel.title"))
         self.setWindowIcon(app_icon())
@@ -45,12 +52,16 @@ class SettingsWindow(FluentWindow):
         self.general_page = self._build_general()
         self.personality_page = self._build_personality()
         self.intelligence_page = self._build_intelligence()
+        self.files_page = self._build_files()
+        self.privacy_page = self._build_privacy()
         self.help_page = self._build_help()
 
         tr = translator.tr
         self.addSubInterface(self.general_page, FluentIcon.SETTING, tr("panel.general"))
         self.addSubInterface(self.personality_page, FluentIcon.CHAT, tr("panel.personality"))
         self.addSubInterface(self.intelligence_page, FluentIcon.ROBOT, tr("panel.intelligence"))
+        self.addSubInterface(self.files_page, FluentIcon.FOLDER, tr("panel.files"))
+        self.addSubInterface(self.privacy_page, FluentIcon.VPN, tr("panel.privacy"))
         self.addSubInterface(self.help_page, FluentIcon.HELP, tr("panel.help"))
 
     # --- Pages ------------------------------------------------------------------
@@ -103,6 +114,47 @@ class SettingsWindow(FluentWindow):
         page.add_group(tr("panel.intelligence"), [self.level_card])
         return page
 
+    def _build_files(self) -> SettingsPage:
+        tr = self._tr.tr
+        page = SettingsPage("files")
+        self.add_folder_card = ButtonCard(
+            FluentIcon.FOLDER_ADD, tr("panel.forbidden"), tr("panel.forbidden.desc"),
+            tr("panel.forbidden.add"), self.add_forbidden_folder,
+        )
+        page.add_group(tr("panel.files"), [self.add_folder_card])
+        self.folders_group = page.add_group(tr("panel.forbidden.list"), self._folder_cards())
+        return page
+
+    def _folder_cards(self) -> list[ButtonCard]:
+        tr = self._tr.tr
+        folders = self._forbidden_folders()
+        if not folders:
+            return [ButtonCard(FluentIcon.INFO, tr("panel.forbidden.none"), None,
+                               tr("panel.forbidden.add"), self.add_forbidden_folder)]
+        return [ButtonCard(FluentIcon.FOLDER, folder, None, tr("panel.forbidden.remove"),
+                           lambda f=folder: self.remove_forbidden_folder(f))
+                for folder in folders]
+
+    def _refresh_folders(self) -> None:
+        self.folders_group = self.files_page.replace_group(
+            self.folders_group, self._tr.tr("panel.forbidden.list"), self._folder_cards())
+
+    def _build_privacy(self) -> SettingsPage:
+        tr = self._tr.tr
+        page = SettingsPage("privacy")
+        self.history_card = SwitchCard(
+            FluentIcon.HISTORY, tr("panel.history"), tr("panel.history.desc"),
+            bool(self._settings.get("privacy.history_enabled")),
+            lambda value: self._settings.set("privacy.history_enabled", value),
+            tr("panel.on"), tr("panel.off"),
+        )
+        self.clear_history_card = ButtonCard(
+            FluentIcon.DELETE, tr("panel.clear_history"), tr("panel.clear_history.desc"),
+            tr("panel.clear_history.button"), self.clear_history,
+        )
+        page.add_group(tr("panel.privacy"), [self.history_card, self.clear_history_card])
+        return page
+
     def _build_help(self) -> SettingsPage:
         tr = self._tr.tr
         page = SettingsPage("help")
@@ -136,6 +188,43 @@ class SettingsWindow(FluentWindow):
             self._settings.set("general.hotkey", dialog.result_text)
             self.hotkey_card.setContent(self._hotkey_text())
 
+    def _forbidden_folders(self) -> list[str]:
+        return list(self._settings.get(forbidden.SETTING) or [])
+
+    def add_forbidden_folder(self) -> None:
+        folder = self._pick_folder()
+        if not folder:
+            return
+        folder = os.path.normpath(folder)
+        folders = self._forbidden_folders()
+        if any(forbidden.is_inside(folder, f) for f in folders):
+            return  # déjà interdit (lui-même ou un dossier parent)
+        # Un dossier parent remplace ses sous-dossiers déjà listés.
+        folders = [f for f in folders if not forbidden.is_inside(f, folder)] + [folder]
+        self._settings.set(forbidden.SETTING, folders)
+        log.info("Dossier interdit ajouté (%d au total)", len(folders))
+        self._refresh_folders()
+
+    def remove_forbidden_folder(self, folder: str) -> None:
+        folders = [f for f in self._forbidden_folders() if f != folder]
+        self._settings.set(forbidden.SETTING, folders)
+        log.info("Dossier interdit retiré (%d au total)", len(folders))
+        self._refresh_folders()
+
+    def clear_history(self) -> None:
+        tr = self._tr.tr
+        if self._ask_yes_no(tr("panel.clear_history"), tr("panel.clear_history.confirm")):
+            self._clear_history()
+
+    def _choose_folder(self) -> str | None:
+        return QFileDialog.getExistingDirectory(self, self._tr.tr("panel.forbidden.add")) or None
+
+    def _message_box(self, title: str, text: str) -> bool:
+        box = MessageBox(title, text, self)
+        box.yesButton.setText(self._tr.tr("dialog.yes"))
+        box.cancelButton.setText(self._tr.tr("dialog.no"))
+        return bool(box.exec())
+
     def open_logs(self) -> None:
         os.startfile(logs_dir())
 
@@ -153,6 +242,7 @@ class SettingsWindow(FluentWindow):
         return self.stackedWidget.currentWidget().objectName()
 
     def show_page(self, name: str) -> None:
-        for page in (self.general_page, self.personality_page, self.intelligence_page, self.help_page):
+        for page in (self.general_page, self.personality_page, self.intelligence_page,
+                     self.files_page, self.privacy_page, self.help_page):
             if page.objectName() == name:
                 self.switchTo(page)

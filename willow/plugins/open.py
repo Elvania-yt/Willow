@@ -16,6 +16,8 @@ formulations sont déclarées par les plugins concernés.
 
 from __future__ import annotations
 
+from typing import Callable
+
 from willow.plugins.base import (
     Choice,
     IntentSpec,
@@ -36,8 +38,29 @@ TIE_MARGIN = 2.0
 MAX_CHOICES = 6
 
 
+def remembered(match: OpenMatch, target: str, ctx: PluginContext) -> Callable[[], Response]:
+    """Action qui retient ce choix pour « ouvre {target} » (apprentissage)."""
+
+    def action() -> Response:
+        ctx.learn("choice", target, match.label)
+        return match.action()
+
+    return action
+
+
+def learned_match(matches: list[OpenMatch], target: str, ctx: PluginContext) -> OpenMatch | None:
+    """Le choix fait la dernière fois pour cette demande, s'il est encore plausible."""
+    label = ctx.learned("choice", target)
+    if not label:
+        return None
+    return next((m for m in matches if m.label == label and m.score >= MAYBE_SCORE), None)
+
+
 def pick(matches: list[OpenMatch], target: str, ctx: PluginContext) -> Response | None:
     """Ouvre la réponse sûre, ou demande laquelle. None si rien de sûr."""
+    learned = learned_match(matches, target, ctx)
+    if learned is not None:
+        return learned.action()
     sure = sorted((m for m in matches if m.score >= SURE_SCORE), key=lambda m: -m.score)
     if not sure:
         return None
@@ -49,7 +72,7 @@ def pick(matches: list[OpenMatch], target: str, ctx: PluginContext) -> Response 
     if len(unique) > 1:
         return choices(
             ctx.tr("open.which", target=target),
-            [Choice(m.label, m.action) for m in unique[:MAX_CHOICES]],
+            [Choice(m.label, remembered(m, target, ctx)) for m in unique[:MAX_CHOICES]],
         )
     return top.action()
 
@@ -62,7 +85,8 @@ def best_guess(matches: list[OpenMatch]) -> OpenMatch | None:
 def not_found(target: str, ctx: PluginContext, guess: OpenMatch | None) -> Response:
     """Rien de sûr : suggestion, sinon proposition de recherche web."""
     if guess is not None:
-        return confirm(ctx.tr("open.did_you_mean", target=target, label=guess.label), guess.action)
+        return confirm(ctx.tr("open.did_you_mean", target=target, label=guess.label),
+                       remembered(guess, target, ctx))
     web = ctx.plugin("web")
     if web is not None and hasattr(web, "search"):
         return confirm(ctx.tr("open.not_found_search", target=target),
@@ -89,6 +113,9 @@ class OpenPlugin(Plugin):
             if plugin is not self:
                 ranked.extend((rank, match) for match in plugin.resolve_open(target, ctx))
 
+        learned = learned_match([m for _, m in ranked], target, ctx)
+        if learned is not None:
+            return learned.action()
         sure = [(rank, m) for rank, m in ranked if m.score >= SURE_SCORE]
         if sure:
             top = max(m.score for _, m in sure)

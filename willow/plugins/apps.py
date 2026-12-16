@@ -19,7 +19,7 @@ from willow.plugins.base import (
     error,
     silent,
 )
-from willow.plugins.open import SURE_SCORE, best_guess, not_found, pick
+from willow.plugins.open import MAYBE_SCORE, SURE_SCORE, best_guess, not_found, pick
 from willow.services.app_index import AppEntry, AppIndex, launch
 
 log = logging.getLogger("willow.apps")
@@ -63,7 +63,15 @@ class AppsPlugin(Plugin):
         if (not results or results[0][1] < SURE_SCORE) and self.index.is_stale():
             self.index.refresh()
             results = self.index.search(target)
-        return [OpenMatch(entry.name, score, self._opener(entry, ctx)) for entry, score in results]
+        return [OpenMatch(entry.name, self._boosted(score, entry, ctx), self._opener(entry, ctx))
+                for entry, score in results]
+
+    @staticmethod
+    def _boosted(score: float, entry: AppEntry, ctx: PluginContext) -> float:
+        """Applis souvent ouvertes : jusqu'à +3 (départage, sans promouvoir un mauvais nom)."""
+        if score < MAYBE_SCORE:
+            return score
+        return score + ctx.usage_boost("app", entry.key)
 
     def _opener(self, entry: AppEntry, ctx: PluginContext) -> Callable[[], Response]:
         def open_app() -> Response:
@@ -73,6 +81,7 @@ class AppsPlugin(Plugin):
                 log.exception("Impossible d'ouvrir %s", entry.name)
                 return error(ctx.tr("apps.launch_failed", name=entry.name))
             log.info("Appli ouverte : %s", entry.name)
+            ctx.record_use("app", entry.key)
             return silent()
 
         return open_app

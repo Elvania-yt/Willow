@@ -233,6 +233,11 @@ class CommandBar(QWidget):
         self.set_busy(True)
         self.submitted.emit(text)
 
+    def clear_history(self) -> None:
+        """Bouton « Effacer l'historique » : oublie aussi les commandes de la session."""
+        self._history.clear()
+        self._history_index = 0
+
     def _browse_history(self, step: int) -> None:
         if not self._history:
             return
