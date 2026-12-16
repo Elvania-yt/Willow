@@ -3,6 +3,7 @@
 import logging
 import signal
 import sys
+import time
 import winsound
 
 from PySide6.QtCore import QObject, QTimer, Signal
@@ -10,7 +11,7 @@ from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
 from willow import __version__
 from willow.core.activation import ActivationServer, notify_running_instance
-from willow.core import forbidden
+from willow.core import autostart, forbidden
 from willow.core.dispatcher import Dispatcher
 from willow.core.history import History
 from willow.core.hotkey import GlobalHotkey, Hotkey, HotkeyError, RegisterResult
@@ -56,6 +57,15 @@ class WillowApp:
 
     def run(self) -> int:
         self.settings = Settings.load(settings_path())
+        delay = autostart.startup_delay(self.argv, self.settings.get("general.autostart"),
+                                        self.settings.get("general.autostart_delay"))
+        if delay is None:
+            log.info("Lancement automatique désactivé : fermeture")
+            return 0
+        if delay:
+            log.info("Lancement automatique : attente de %d s", delay)
+            time.sleep(delay)  # rien n'est encore chargé : la session s'ouvre sans nous
+
         name = instance_name()
         guard = SingleInstance(name)
 
@@ -64,6 +74,9 @@ class WillowApp:
         self.qt_app.setApplicationVersion(__version__)
 
         if not guard.acquire():
+            if autostart.is_autostart(self.argv):
+                log.info("Willow tourne déjà (lancé à la main) : fermeture")
+                return 0  # surtout ne pas ouvrir la barre au démarrage de Windows
             delivered = notify_running_instance(name)
             log.info("Willow tourne déjà (instance prévenue : %s), fermeture", delivered)
             return 0
@@ -133,6 +146,7 @@ class WillowApp:
         self.hotkey = GlobalHotkey()
         self.hotkey.pressed.connect(self._on_hotkey)
         self.apply_hotkey_setting()
+        self.apply_autostart_setting()
 
         # Relancer Willow alors qu'il tourne déjà ouvre la barre de texte.
         self.server = ActivationServer(name)
@@ -261,6 +275,9 @@ class WillowApp:
         elif key == "general.hotkey":
             self.apply_hotkey_setting()
             return
+        elif key == "general.autostart":
+            self.apply_autostart_setting()
+            return
         elif key == forbidden.SETTING:
             self._safely(self.history.purge_forbidden, "oubli des dossiers interdits")
             return
@@ -271,6 +288,11 @@ class WillowApp:
         # Différé : on est peut-être dans un signal d'une liste du panneau, qu'on
         # ne peut pas détruire pendant qu'elle émet.
         QTimer.singleShot(0, self._rebuild_panel)
+
+    def apply_autostart_setting(self) -> None:
+        """Registre en accord avec le réglage (et chemin à jour si le projet a bougé)."""
+        self._safely(lambda: autostart.apply(self.settings.get("general.autostart")),
+                     "démarrage avec Windows")
 
     def clear_history(self) -> None:
         self._safely(self.history.clear, "effacement de l'historique")

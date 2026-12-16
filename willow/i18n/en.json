@@ -210,5 +210,14 @@
   },
   "files.which": "{count} files found for “{query}”. Which one?",
   "files.open_failed": "Couldn't open “{name}”.",
-  "files.not_found_search": "No file “{query}” found. Search the web?"
+  "files.not_found_search": "No file “{query}” found. Search the web?",
+  "panel.autostart": "Start with Windows",
+  "panel.autostart.desc": "Willow starts by itself when you sign in.",
+  "panel.autostart.delayed": "Delayed",
+  "panel.autostart.immediate": "Immediately",
+  "panel.autostart.never": "Never",
+  "panel.autostart_delay": "Delayed start",
+  "panel.autostart_delay.desc": "Lets Windows finish starting before Willow launches.",
+  "panel.seconds": "{n} seconds",
+  "panel.minutes": "{n} min"
 }

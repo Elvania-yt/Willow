@@ -80,11 +80,29 @@ class SettingsWindow(FluentWindow):
             FluentIcon.COMMAND_PROMPT, tr("panel.hotkey"), self._hotkey_text(),
             tr("panel.change"), self.change_hotkey,
         )
+        self.autostart_card = ComboCard(
+            FluentIcon.POWER_BUTTON, tr("panel.autostart"), tr("panel.autostart.desc"),
+            [(tr("panel.autostart.delayed"), "delayed", True),
+             (tr("panel.autostart.immediate"), "immediate", True),
+             (tr("panel.autostart.never"), "never", True)],
+            self._settings.get("general.autostart"),
+            self._set_autostart,
+        )
+        self.delay_card = ComboCard(
+            FluentIcon.STOP_WATCH, tr("panel.autostart_delay"), tr("panel.autostart_delay.desc"),
+            [(tr("panel.seconds", n=s) if s < 60 else tr("panel.minutes", n=s // 60), s, True)
+             for s in self._delay_options()],
+            self._settings.get("general.autostart_delay"),
+            lambda value: self._settings.set("general.autostart_delay", value),
+        )
+        self.delay_card.setEnabled(self._settings.get("general.autostart") == "delayed")
         self.quit_card = ButtonCard(
             FluentIcon.POWER_BUTTON, tr("panel.quit"), tr("panel.quit.desc"),
             tr("panel.quit.button"), self.quit_requested.emit,
         )
-        page.add_group(tr("panel.general"), [self.language_card, self.hotkey_card, self.quit_card])
+        page.add_group(tr("panel.general"), [self.language_card, self.hotkey_card,
+                                             self.autostart_card, self.delay_card,
+                                             self.quit_card])
         return page
 
     def _build_personality(self) -> SettingsPage:
@@ -187,6 +205,15 @@ class SettingsWindow(FluentWindow):
         if dialog.exec() and dialog.result_text:
             self._settings.set("general.hotkey", dialog.result_text)
             self.hotkey_card.setContent(self._hotkey_text())
+
+    def _delay_options(self) -> list[int]:
+        options = [10, 30, 60, 120, 300]
+        current = self._settings.get("general.autostart_delay")
+        return sorted(set(options) | {current})
+
+    def _set_autostart(self, value: str) -> None:
+        self._settings.set("general.autostart", value)
+        self.delay_card.setEnabled(value == "delayed")
 
     def _forbidden_folders(self) -> list[str]:
         return list(self._settings.get(forbidden.SETTING) or [])

@@ -210,5 +210,14 @@
   },
   "files.which": "{count} fichiers trouvés pour « {query} ». Lequel ?",
   "files.open_failed": "Impossible d'ouvrir « {name} ».",
-  "files.not_found_search": "Aucun fichier « {query} » trouvé. Je cherche sur le web ?"
+  "files.not_found_search": "Aucun fichier « {query} » trouvé. Je cherche sur le web ?",
+  "panel.autostart": "Démarrage avec Windows",
+  "panel.autostart.desc": "Willow se lance tout seul à l'ouverture de ta session.",
+  "panel.autostart.delayed": "Différé",
+  "panel.autostart.immediate": "Immédiat",
+  "panel.autostart.never": "Jamais",
+  "panel.autostart_delay": "Délai du démarrage différé",
+  "panel.autostart_delay.desc": "Laisse Windows finir de s'ouvrir avant de lancer Willow.",
+  "panel.seconds": "{n} secondes",
+  "panel.minutes": "{n} min"
 }

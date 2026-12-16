@@ -80,6 +80,13 @@ def never_launch_anything(monkeypatch):
 
     monkeypatch.setattr(file_search, "search_index", lambda query: [])
 
+    # Démarrage avec Windows : jamais dans le vrai registre.
+    from willow.core import autostart
+
+    monkeypatch.setattr(autostart, "_read_registry", lambda: None)
+    monkeypatch.setattr(autostart, "_write_registry", forbidden)
+    monkeypatch.setattr(autostart, "_delete_registry", forbidden)
+
 
 @pytest.fixture(autouse=True)
 def isolated_data_dir(tmp_path, monkeypatch):
