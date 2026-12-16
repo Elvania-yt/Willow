@@ -74,6 +74,12 @@ def never_launch_anything(monkeypatch):
 
     monkeypatch.setattr(ReminderChecker, "start", lambda self: None)
 
+    # Recherche de fichiers : jamais dans les vrais fichiers de l'utilisateur
+    # (les tests qui en ont besoin injectent un faux index).
+    from willow.services import file_search
+
+    monkeypatch.setattr(file_search, "search_index", lambda query: [])
+
 
 @pytest.fixture(autouse=True)
 def isolated_data_dir(tmp_path, monkeypatch):

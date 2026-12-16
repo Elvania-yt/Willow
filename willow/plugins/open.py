@@ -36,13 +36,14 @@ MAYBE_SCORE = 60.0
 # d'appli coûte 2 points : « Windows PowerShell » l'emporte sur « … (x86) ».
 TIE_MARGIN = 2.0
 MAX_CHOICES = 6
+PERFECT_SCORE = 100.0
 
 
 def remembered(match: OpenMatch, target: str, ctx: PluginContext) -> Callable[[], Response]:
     """Action qui retient ce choix pour « ouvre {target} » (apprentissage)."""
 
     def action() -> Response:
-        ctx.learn("choice", target, match.label)
+        ctx.learn("choice", target, match.learn_key)
         return match.action()
 
     return action
@@ -53,7 +54,7 @@ def learned_match(matches: list[OpenMatch], target: str, ctx: PluginContext) -> 
     label = ctx.learned("choice", target)
     if not label:
         return None
-    return next((m for m in matches if m.label == label and m.score >= MAYBE_SCORE), None)
+    return next((m for m in matches if m.learn_key == label and m.score >= MAYBE_SCORE), None)
 
 
 def pick(matches: list[OpenMatch], target: str, ctx: PluginContext) -> Response | None:
@@ -110,8 +111,13 @@ class OpenPlugin(Plugin):
         target = params["target"]
         ranked: list[tuple[int, OpenMatch]] = []
         for rank, plugin in enumerate(ctx.plugins):
-            if plugin is not self:
-                ranked.extend((rank, match) for match in plugin.resolve_open(target, ctx))
+            if plugin is self:
+                continue
+            ranked.extend((rank, match) for match in plugin.resolve_open(target, ctx))
+            # Réponse parfaite (et apprise ou non) : inutile de chercher plus loin
+            # (la recherche de fichiers est la plus lente, et vient en dernier).
+            if any(m.score >= PERFECT_SCORE for _, m in ranked):
+                break
 
         learned = learned_match([m for _, m in ranked], target, ctx)
         if learned is not None:

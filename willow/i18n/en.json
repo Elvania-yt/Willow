@@ -200,5 +200,15 @@
   "panel.clear_history": "Clear history",
   "panel.clear_history.desc": "Forgets commands, habits and corrections. Keeps settings and reminders.",
   "panel.clear_history.button": "Clear",
-  "panel.clear_history.confirm": "Clear all history and everything Willow has learned?"
+  "panel.clear_history.confirm": "Clear all history and everything Willow has learned?",
+  "help.files": "find and open your files (“find my resume”, “open the March invoice”)",
+  "files.need_name": "Which file? For example “find my resume”.",
+  "files.not_found": {
+    "sober": "No file “{query}” found.",
+    "butler": "I'm afraid I found no file “{query}”.",
+    "casual": "Couldn't find a file “{query}”."
+  },
+  "files.which": "{count} files found for “{query}”. Which one?",
+  "files.open_failed": "Couldn't open “{name}”.",
+  "files.not_found_search": "No file “{query}” found. Search the web?"
 }

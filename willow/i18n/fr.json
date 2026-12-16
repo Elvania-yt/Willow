@@ -200,5 +200,15 @@
   "panel.clear_history": "Effacer l'historique",
   "panel.clear_history.desc": "Oublie commandes, habitudes et corrections. Garde réglages et rappels.",
   "panel.clear_history.button": "Effacer",
-  "panel.clear_history.confirm": "Effacer tout l'historique et ce que Willow a appris ?"
+  "panel.clear_history.confirm": "Effacer tout l'historique et ce que Willow a appris ?",
+  "help.files": "trouver et ouvrir tes fichiers (« trouve mon CV », « ouvre la facture de mars »)",
+  "files.need_name": "Quel fichier ? Par exemple « trouve mon CV ».",
+  "files.not_found": {
+    "sober": "Aucun fichier « {query} » trouvé.",
+    "butler": "Je n'ai trouvé aucun fichier « {query} », j'en suis navré.",
+    "casual": "Pas trouvé de fichier « {query} »."
+  },
+  "files.which": "{count} fichiers trouvés pour « {query} ». Lequel ?",
+  "files.open_failed": "Impossible d'ouvrir « {name} ».",
+  "files.not_found_search": "Aucun fichier « {query} » trouvé. Je cherche sur le web ?"
 }

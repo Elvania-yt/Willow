@@ -121,6 +121,17 @@ PHRASES = [
     ("cancel the reminder", "reminders.cancel"),
     ("annule tous mes rappels", "reminders.cancel_all"),
     ("delete all reminders", "reminders.cancel_all"),
+    # Fichiers
+    ("trouve mon CV", "files.find"),
+    ("Willow, trouve-moi la facture de mars", "files.find"),
+    ("cherche mon rapport de stage", "files.find"),
+    ("cherche mes photos de vacances", "files.find"),
+    ("où est mon budget", "files.find"),
+    ("find my resume", "files.find"),
+    ("locate budget 2026", "files.find"),
+    ("ouvre le fichier budget", "files.open"),
+    ("open the file report.docx", "files.open"),
+    ("ouvre la facture de mars", "open.any"),
 ]
 
 

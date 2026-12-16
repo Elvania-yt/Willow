@@ -96,6 +96,11 @@ class OpenMatch:
     label: str
     score: float  # 0 à 100
     action: Callable[[], Response]
+    key: str | None = None  # identifiant retenu par l'apprentissage (défaut : label)
+
+    @property
+    def learn_key(self) -> str:
+        return self.key or self.label
 
 
 @dataclass
