@@ -95,6 +95,19 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 - Focus Windows : une fenêtre ne prend le premier plan que si le processus en a le droit (raccourci `WM_HOTKEY`, clic sur l'icône, ou `AllowSetForegroundWindow` cédé par la seconde instance).
 - PySide6-Fluent-Widgets tire le PySide6 complet (WebEngine inclus) : à alléger au moment du paquet PyInstaller (V3).
 
+## Décisions validées (V1.5 : la voix)
+
+- Critère de fin : toutes les commandes V1 marchent à la voix, en français et en anglais, par le raccourci et par « Willow », sur le PC du propriétaire ; tous les tests passent.
+- Tout le code vocal dans `willow/voice/`. La voix n'est qu'une entrée (micro → texte) et une sortie (réponse → parole) : cerveau, répartiteur et plugins ne changent pas.
+- Plan en 11 étapes : 1 modèles · 2 micro + section Écoute · 3 transcription · 4 raccourci pour parler · 5 réponses parlées · 6 dialogues à la voix · 7 signal de réveil · 8 entraînement du mot d'éveil · 9 écoute permanente + pause en plein écran · 10 assistant et panneau · 11 finitions (recette vocale, 1.5.0).
+- Modèles (~600 Mo : faster-whisper **small** int8, voix Piper FR et EN, mot d'éveil) : **un seul téléchargement, avec l'accord de l'utilisateur**, depuis Hugging Face, dans `%APPDATA%\Willow\models`. Aucun autre accès réseau. L'installeur V3 pourra les inclure.
+- Transcription sur le **processeur par défaut** (la carte graphique reste aux jeux, et les PC des proches n'ont pas forcément de NVIDIA) ; GPU en option plus tard.
+- **Un seul raccourci** : `Ctrl+Alt+Espace` ouvre la barre et écoute ; taper une lettre arrête l'écoute.
+- Dépendances validées : `faster-whisper`, `openwakeword`, `piper-tts`, `sounddevice`, `numpy`.
+- Mot d'éveil « Willow » : modèle openWakeWord personnalisé, entraîné sur le PC du propriétaire (RTX 5060) dans un environnement séparé, supprimé ensuite. **Ne lancer l'entraînement que lorsque le propriétaire confirme qu'il ne joue pas.**
+- Vie privée et sécurité : le son n'est jamais écrit sur disque ni dans les journaux. Claude n'écoute jamais le micro du propriétaire ; les tests n'utilisent ni micro ni haut-parleurs (voix de synthèse lues depuis des fichiers). Les essais au micro sont faits par le propriétaire.
+- Willow ne parle que si on lui a parlé, et coupe le micro pendant qu'il parle. Une confirmation vocale exige un « oui » net ; au moindre doute il redemande et n'agit pas.
+
 ## Méthode de travail
 
 - Version par version, et dans chaque version étape par étape. On vérifie que l'étape marche avant de passer à la suite.
