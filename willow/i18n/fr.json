@@ -283,5 +283,22 @@
     "sober": "Bonjour, je suis Willow. Voici ma voix.",
     "butler": "Bonjour, je suis Willow, à votre service.",
     "casual": "Salut, c'est Willow ! Voilà ma voix."
-  }
+  },
+  "voice.confirm_again": {
+    "sober": "Je n'ai pas bien compris. Oui ou non ?",
+    "butler": "Pardonnez-moi, est-ce oui ou non ?",
+    "casual": "J'ai pas capté : oui ou non ?"
+  },
+  "voice.choice_again": {
+    "sober": "Je n'ai pas compris lequel. Dis un numéro, de 1 à {count}.",
+    "butler": "Lequel, je vous prie ? Un numéro de 1 à {count}.",
+    "casual": "Lequel ? Dis-moi un numéro, de 1 à {count}."
+  },
+  "voice.dialog_dropped": {
+    "sober": "Je laisse tomber : rien n'a été fait.",
+    "butler": "Je n'insiste pas : rien n'a été fait.",
+    "casual": "Bon, je laisse tomber. J'ai rien fait."
+  },
+  "panel.voice.sounds": "Sons d'écoute",
+  "panel.voice.sounds.desc": "Un petit son quand Willow commence à écouter, puis quand il t'a entendu."
 }

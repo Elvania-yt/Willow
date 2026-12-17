@@ -54,7 +54,12 @@ def to_16k(audio: np.ndarray, rate: int) -> np.ndarray:
 @cache
 def say(text: str, voice_id: str = "fr_FR-siwis-medium") -> np.ndarray:
     """Phrase de synthèse, en 16 kHz mono float32 (comme le micro)."""
-    chunks = list(_piper(voice_id).synthesize(text))
+    from piper_tts import SynthesisConfig
+
+    # Sans le bruit aléatoire de Piper : la même phrase donne toujours le même son,
+    # donc les tests ne changent pas d'un lancement à l'autre.
+    config = SynthesisConfig(noise_scale=0.0, noise_w_scale=0.0)
+    chunks = list(_piper(voice_id).synthesize(text, config))
     audio = np.concatenate([c.audio_float_array for c in chunks]).astype(np.float32)
     return to_16k(audio, chunks[0].sample_rate)
 

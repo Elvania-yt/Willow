@@ -169,17 +169,6 @@ def test_nothing_heard_shows_a_message(app, qapp, voice):
     assert not app.bar.is_listening
 
 
-def test_spoken_confirmation_can_be_answered_by_voice(app, qapp, voice):
-    response = speak_to(app, qapp, voice, "efface tous les rappels")
-    from willow.plugins.base import ResponseKind
-
-    assert response.kind is ResponseKind.CONFIRM
-    assert app.bar.buttons.isVisible()
-    response = speak_to(app, qapp, voice, "non")
-    assert response.kind is not ResponseKind.CONFIRM
-    assert not app.dispatcher.has_pending
-
-
 def test_choices_are_read_out_loud(app, qapp, voice):
     from willow.plugins.base import Choice, choices
 
@@ -188,3 +177,195 @@ def test_choices_are_read_out_loud(app, qapp, voice):
                                            Choice("WordPad", lambda: None)]))
     assert process_events_until(qapp, lambda: voice.speaker.said)
     assert voice.speaker.said[0][0] == "Lequel ? 1, Word ; 2, WordPad."
+
+
+# --- Étape 6 : dialogues à la voix ---------------------------------------------------
+
+
+def reply(app, qapp, voice, text):
+    """L'utilisateur répond dans le micro ouvert par Willow (écoute automatique)."""
+    assert process_events_until(qapp, lambda: app.voice.is_listening), "Willow n'écoute pas"
+    voice.transcriber.text = text
+    mic = FakeMic.instances[-1]
+    for frame in SENTENCE:
+        mic.on_frame(frame)
+
+
+def ask(app, qapp, voice, response, spoken=True):
+    """Willow pose une question (comme le répartiteur), à l'oral ou à l'écrit."""
+    app.dispatcher._remember(response)
+    app.bar.open()
+    app._spoken_turn = spoken
+    app.show_response(response)
+
+
+def wait_done(qapp, calls, timeout_ms=5000):
+    return process_events_until(qapp, lambda: calls, timeout_ms=timeout_ms)
+
+
+@pytest.fixture
+def silent_mic(voice):
+    voice.frames = None  # le micro reste ouvert, muet, jusqu'à reply()
+    return voice
+
+
+def test_spoken_question_listens_for_the_answer(app, qapp, silent_mic):
+    from willow.plugins.base import confirm, silent
+
+    ask(app, qapp, silent_mic, confirm("Tu confirmes ?", lambda: silent()))
+    assert process_events_until(qapp, lambda: app.voice.is_listening)
+    assert silent_mic.speaker.said[0][0] == "Tu confirmes ?"
+    assert app.bar.buttons.isVisible() and app.bar.is_listening
+
+
+def test_clear_yes_confirms(app, qapp, silent_mic):
+    from willow.plugins.base import confirm, silent
+
+    done = []
+    ask(app, qapp, silent_mic, confirm("Tu confirmes ?", lambda: done.append(1) or silent()))
+    reply(app, qapp, silent_mic, "Oui.")
+    assert wait_done(qapp, done)
+
+
+def test_no_cancels(app, qapp, silent_mic):
+    from willow.plugins.base import confirm, silent
+
+    done = []
+    ask(app, qapp, silent_mic, confirm("Tu confirmes ?", lambda: done.append(1) or silent()))
+    reply(app, qapp, silent_mic, "Non merci")
+    assert process_events_until(qapp, lambda: not app.dispatcher.has_pending)
+    process_events_until(qapp, lambda: False, timeout_ms=200)
+    assert done == []
+
+
+@pytest.mark.parametrize("heard", ["Oui, l'eau", "Oi!", "Ouais peut-être", "euh"])
+def test_unclear_answer_asks_again_and_does_nothing(app, qapp, silent_mic, heard):
+    from willow.plugins.base import confirm, silent
+
+    done = []
+    ask(app, qapp, silent_mic, confirm("Tu confirmes ?", lambda: done.append(1) or silent()))
+    reply(app, qapp, silent_mic, heard)
+    assert process_events_until(
+        qapp, lambda: any("Oui ou non" in t for t, _ in silent_mic.speaker.said))
+    assert app.dispatcher.has_pending and done == []
+    assert "Tu confirmes ?" in app.bar.response.text() and app.bar.buttons.isVisible()
+    # Willow réécoute : un « oui » net passe alors.
+    reply(app, qapp, silent_mic, "oui")
+    assert wait_done(qapp, done)
+
+
+def test_gives_up_after_two_unclear_retries(app, qapp, silent_mic):
+    from willow.plugins.base import confirm, silent
+
+    done = []
+    ask(app, qapp, silent_mic, confirm("Tu confirmes ?", lambda: done.append(1) or silent()))
+    for _ in range(3):
+        reply(app, qapp, silent_mic, "hmm")
+        process_events_until(qapp, lambda: not app.voice.is_listening)
+    assert process_events_until(qapp, lambda: not app.dispatcher.has_pending)
+    assert app.bar.response.text() == "Je laisse tomber : rien n'a été fait."
+    assert silent_mic.speaker.said[-1][0] == "Je laisse tomber : rien n'a été fait."
+    assert done == [] and not app.bar.buttons.isVisible()
+
+
+def test_another_command_replaces_the_question(app, qapp, silent_mic):
+    from willow.plugins.base import ResponseKind, confirm, silent
+
+    done, responses = [], []
+    app.runner.finished.connect(responses.append)
+    ask(app, qapp, silent_mic, confirm("Tu confirmes ?", lambda: done.append(1) or silent()))
+    reply(app, qapp, silent_mic, "quelle heure est-il")
+    assert process_events_until(qapp, lambda: responses)
+    assert responses[0].kind is ResponseKind.ANSWER and done == []
+    assert not app.dispatcher.has_pending
+
+
+@pytest.mark.parametrize("heard, expected", [("Le deuxième.", "B"), ("deux", "B"),
+                                             ("WordPad", "B"), ("le dernier", "C")])
+def test_choice_by_voice(app, qapp, silent_mic, heard, expected):
+    from willow.plugins.base import Choice, choices, silent
+
+    picked = []
+    options = [Choice(n, lambda n=n: picked.append(n) or silent()) for n in ("A", "B", "C")]
+    options[1].label = "WordPad"
+    ask(app, qapp, silent_mic, choices("Lequel ?", options))
+    reply(app, qapp, silent_mic, heard)
+    assert wait_done(qapp, picked)
+    assert picked == [expected]
+
+
+def test_unclear_choice_asks_for_a_number(app, qapp, silent_mic):
+    from willow.plugins.base import Choice, choices, silent
+
+    picked = []
+    options = [Choice(n, lambda n=n: picked.append(n) or silent()) for n in ("Word", "Excel")]
+    ask(app, qapp, silent_mic, choices("Lequel ?", options))
+    reply(app, qapp, silent_mic, "oui")  # oui… mais lequel ?
+    assert process_events_until(
+        qapp, lambda: any("de 1 à 2" in t for t, _ in silent_mic.speaker.said))
+    assert picked == [] and app.bar.buttons.isVisible()
+    reply(app, qapp, silent_mic, "le premier")
+    assert wait_done(qapp, picked) and picked == ["Word"]
+
+
+def test_cancel_a_choice_by_voice(app, qapp, silent_mic):
+    from willow.plugins.base import Choice, choices, silent
+
+    picked = []
+    ask(app, qapp, silent_mic, choices("Lequel ?", [Choice("Word", lambda: picked.append(1) or silent())]))
+    reply(app, qapp, silent_mic, "laisse tomber")
+    assert process_events_until(qapp, lambda: not app.dispatcher.has_pending)
+    assert picked == []
+
+
+def test_typed_question_answered_by_voice_is_strict_too(app, qapp, silent_mic):
+    from willow.plugins.base import confirm, silent
+
+    done = []
+    ask(app, qapp, silent_mic, confirm("Tu confirmes ?", lambda: done.append(1) or silent()),
+        spoken=False)
+    process_events_until(qapp, lambda: False, timeout_ms=100)
+    assert not app.voice.is_listening and silent_mic.speaker.said == []  # écrit : rien de dit
+    app._on_hotkey()  # on répond quand même à la voix
+    reply(app, qapp, silent_mic, "Oui, l'eau")
+    assert process_events_until(qapp, lambda: app.voice.is_listening)  # redemande
+    assert done == [] and app.dispatcher.has_pending
+
+
+def test_silence_keeps_the_question(app, qapp, voice):
+    from tests.test_voice_controller import QUIET
+    from willow.plugins.base import confirm, silent
+
+    voice.frames = [QUIET] * 200
+    ask(app, qapp, voice, confirm("Tu confirmes ?", lambda: silent()))
+    assert process_events_until(qapp, lambda: "Je n'ai rien entendu" in app.bar.response.text())
+    assert "Tu confirmes ?" in app.bar.response.text() and app.bar.buttons.isVisible()
+    assert app.dispatcher.has_pending
+
+
+def test_without_spoken_answers_listens_right_away(app, qapp, silent_mic):
+    from willow.plugins.base import confirm, silent
+
+    app.settings.set("voice.speak", False)
+    ask(app, qapp, silent_mic, confirm("Tu confirmes ?", lambda: silent()))
+    assert process_events_until(qapp, lambda: app.voice.is_listening)
+    assert silent_mic.speaker.said == []
+
+
+def test_typing_stops_the_dialog(app, qapp, silent_mic):
+    from willow.plugins.base import confirm, silent
+
+    ask(app, qapp, silent_mic, confirm("Tu confirmes ?", lambda: silent()))
+    assert process_events_until(qapp, lambda: app.voice.is_listening)
+    app.bar.edit.textEdited.emit("o")
+    assert not app.voice.is_listening
+
+
+def test_closing_the_bar_ends_the_dialog(app, qapp, silent_mic):
+    from willow.plugins.base import confirm, silent
+
+    silent_mic.speaker.block = True
+    ask(app, qapp, silent_mic, confirm("Tu confirmes ?", lambda: silent()))
+    app.bar.hide()
+    process_events_until(qapp, lambda: False, timeout_ms=200)
+    assert not app.voice.is_listening and app._question is None

@@ -130,6 +130,11 @@ class Dispatcher:
         self._pending = None
 
     @property
+    def intents(self) -> dict[str, IntentSpec]:
+        """Toutes les intentions déclarées, par nom."""
+        return {name: spec for name, (_, spec) in self._intents.items()}
+
+    @property
     def has_pending(self) -> bool:
         return self._current_pending() is not None
 

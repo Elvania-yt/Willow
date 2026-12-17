@@ -283,5 +283,22 @@
     "sober": "Hello, I'm Willow. This is my voice.",
     "butler": "Good day, I am Willow, at your service.",
     "casual": "Hey, it's Willow! This is my voice."
-  }
+  },
+  "voice.confirm_again": {
+    "sober": "I didn't quite get that. Yes or no?",
+    "butler": "I beg your pardon, is that a yes or a no?",
+    "casual": "Didn't catch that: yes or no?"
+  },
+  "voice.choice_again": {
+    "sober": "I didn't get which one. Say a number from 1 to {count}.",
+    "butler": "Which one, if you please? A number from 1 to {count}.",
+    "casual": "Which one? Give me a number from 1 to {count}."
+  },
+  "voice.dialog_dropped": {
+    "sober": "I'll drop it: nothing was done.",
+    "butler": "I shan't insist: nothing was done.",
+    "casual": "OK, forget it. I didn't do anything."
+  },
+  "panel.voice.sounds": "Listening sounds",
+  "panel.voice.sounds.desc": "A short sound when Willow starts listening, then when it has heard you."
 }

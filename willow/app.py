@@ -29,11 +29,13 @@ from willow.ui.icons import app_icon
 from willow.ui.panel.window import SettingsWindow
 from willow.ui.tray import TrayIcon
 from willow.voice.controller import VoiceController, VoiceState, create_controller
+from willow.voice.dialog import DialogReplies, Reply
 from willow.voice.tts import spoken_text
 
 log = logging.getLogger("willow.app")
 
 DEFAULT_HOTKEY = "ctrl+alt+space"
+MAX_VOICE_RETRIES = 2  # réponse pas claire : Willow redemande au plus deux fois
 
 
 def hotkey_label(hotkey: Hotkey, translator: Translator) -> str:
@@ -60,6 +62,9 @@ class WillowApp:
     def __init__(self, argv: list[str]):
         self.argv = argv
         self._spoken_turn = False  # la commande en cours a été dite à voix haute
+        self._question: Response | None = None  # question posée à l'oral (oui/non, choix)
+        self._question_tries = 0
+        self._listen_after_speech = False
 
     def run(self) -> int:
         self.settings = Settings.load(settings_path())
@@ -133,6 +138,7 @@ class WillowApp:
                             history=self.history)
         self.dispatcher = Dispatcher(create_plugins(), ctx)
         self.runner = CommandRunner(self.dispatcher)
+        self.replies = DialogReplies(self.dispatcher.brain, self.dispatcher.intents)
         self.runner.finished.connect(self.show_response)
         self.bar.submitted.connect(self._on_typed)
         self.bar.confirmed.connect(lambda yes: self._typed(self.runner.answer_confirmation, yes))
@@ -256,33 +262,126 @@ class WillowApp:
     def _on_voice_state(self, state: VoiceState) -> None:
         if state is VoiceState.TRANSCRIBING:
             self.bar.show_transcribing()
-        elif state is VoiceState.IDLE and self.bar.is_listening:
-            self.bar.stop_listening()
+        elif state is VoiceState.IDLE:
+            if self.bar.is_listening:
+                self.bar.stop_listening()
+            if self._listen_after_speech:
+                # Question dite : on écoute la réponse dès que Willow se tait.
+                self._listen_after_speech = False
+                if self.bar.isVisible() and self.voice_enabled():
+                    self.start_listening()
 
     def _on_heard(self, text: str) -> None:
         if not self.bar.isVisible() or self.state.is_paused:
             return  # barre refermée entre-temps : on n'exécute rien
         self.bar.show_heard(text)
         self._spoken_turn = True
-        self.runner.submit(text)
+        question, self._question = self._question, None
+        if question is None:
+            self.runner.submit(text)
+        elif question.kind is ResponseKind.CONFIRM:
+            self._answer_confirmation_by_voice(question, text)
+        else:
+            self._answer_choice_by_voice(question, text)
+
+    def _answer_confirmation_by_voice(self, question: Response, text: str) -> None:
+        reply = self.replies.confirmation(text)
+        log.info("Réponse dite à une confirmation : %s", reply.value)
+        if reply is Reply.YES:
+            self.runner.answer_confirmation(True)
+        elif reply is Reply.NO:
+            self.runner.answer_confirmation(False)
+        elif reply is Reply.OTHER:
+            self.runner.submit(text)  # nouvelle commande : la question est abandonnée
+        else:
+            self._ask_again(question, "voice.confirm_again")
+
+    def _answer_choice_by_voice(self, question: Response, text: str) -> None:
+        reply, index = self.replies.choice(text, [c.label for c in question.choices])
+        log.info("Réponse dite à un choix : %s", reply.value)
+        if reply is Reply.CHOICE:
+            self.runner.answer_choice(index)
+        elif reply in (Reply.NO, Reply.OTHER):
+            self.runner.submit(text)  # « annule » ou autre commande : le répartiteur s'en charge
+        else:
+            self._ask_again(question, "voice.choice_again")
+
+    def _ask_again(self, question: Response, key: str) -> None:
+        """Réponse pas claire : Willow redemande et ne fait rien. Deux fois au plus."""
+        self._spoken_turn = False
+        self._question_tries += 1
+        if self._question_tries > MAX_VOICE_RETRIES:
+            self.runner.clear_pending()
+            self._question_tries = 0
+            text = self.translator.tr("voice.dialog_dropped")
+            self.bar.show_answer(text)
+            self._say(text)
+            return
+        again = self.translator.tr(key, count=len(question.choices))
+        self._show_question(question, f"{again}\n{question.text}")
+        self._question = question
+        self._listen_after(self._say(again))
+
+    def _show_question(self, question: Response, text: str) -> None:
+        if question.kind is ResponseKind.CONFIRM:
+            self.bar.show_confirmation(text)
+        else:
+            self.bar.show_choices(text, [c.label for c in question.choices])
+
+    def _say(self, text: str) -> bool:
+        """Dit un texte si les réponses parlées sont activées. True si Willow parle."""
+        if not self.settings.get("voice.speak"):
+            return False
+        self.voice.speak(text)
+        return True
+
+    def _listen_after(self, speaking: bool) -> None:
+        """Écoute la réponse : après la phrase de Willow, ou tout de suite s'il se tait."""
+        if speaking:
+            self._listen_after_speech = True
+        elif self.voice_enabled():
+            QTimer.singleShot(0, self._listen_for_answer)
+
+    def _listen_for_answer(self) -> None:
+        if self.bar.isVisible() and self._question is not None:
+            self.start_listening()
 
     def _on_voice_failed(self, key: str) -> None:
         self.bar.stop_listening()
-        if self.bar.isVisible():
+        if not self.bar.isVisible():
+            return
+        question = self._question
+        if question is not None and key == "voice.no_speech":
+            # Silence pendant une question : elle reste affichée (boutons, raccourci).
+            self._show_question(question, f"{self.translator.tr(key)}\n{question.text}")
+        elif question is not None and key == "voice.not_understood":
+            self._question = None
+            self._ask_again(question, "voice.confirm_again" if question.kind is ResponseKind.CONFIRM
+                            else "voice.choice_again")
+        else:
             self.bar.show_error(self.translator.tr(key))
+            self._forget_question()
+
+    def _forget_question(self) -> None:
+        self._question = None
+        self._question_tries = 0
+        self._listen_after_speech = False
 
     def _on_typing(self) -> None:
+        self._listen_after_speech = False
         if self.bar.is_listening:
             self.voice.cancel()
             self.bar.stop_listening()
         self.voice.stop_speaking()
 
     def _on_bar_closed(self) -> None:
+        self._forget_question()
         self.voice.cancel()
         self.voice.stop_speaking()
 
     def _mute_if_paused(self) -> None:
         if self.state.is_paused:
+            self._listen_after_speech = False
             self.voice.cancel()
             self.voice.stop_speaking()
 
@@ -291,18 +390,28 @@ class WillowApp:
 
     def _typed(self, action, value) -> None:
         self._spoken_turn = False
+        self._forget_question()
         self.voice.stop_speaking()
         action(value)
 
     def _speak_response(self, response: Response) -> None:
-        """Willow ne parle que si on lui a parlé."""
+        """Willow ne parle que si on lui a parlé ; une question dite attend sa réponse dite.
+
+        Toute question affichée est retenue, même tapée : une réponse dite plus
+        tard (raccourci) passe alors par la règle stricte du « oui » net."""
         spoken, self._spoken_turn = self._spoken_turn, False
-        if not spoken or not self.settings.get("voice.speak"):
-            return
-        if response.kind is ResponseKind.SILENT or response.app_command == "quit":
+        asks = response.kind in (ResponseKind.CONFIRM, ResponseKind.CHOICES)
+        if asks:
+            self._question = response
+            self._question_tries = 0
+        else:
+            self._forget_question()
+        if not spoken or response.kind is ResponseKind.SILENT or response.app_command == "quit":
             return
         labels = [c.label for c in response.choices] if response.kind is ResponseKind.CHOICES else None
-        self.voice.speak(spoken_text(response.text, labels))
+        speaking = self._say(spoken_text(response.text, labels))
+        if asks:
+            self._listen_after(speaking)
 
     # --- Réponses ----------------------------------------------------------------
 

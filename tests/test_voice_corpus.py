@@ -101,3 +101,30 @@ def test_whole_chain_with_real_detector(qapp, real_models):
     assert controller.listen()
     assert process_events_until(qapp, lambda: heard or failed, timeout_ms=20_000)
     assert failed == [] and "heure" in heard[0].lower()
+
+
+@pytest.fixture(scope="module")
+def replies():
+    from willow.voice.dialog import DialogReplies
+
+    return DialogReplies(World().dispatcher.brain, World().dispatcher.intents)
+
+
+@pytest.mark.parametrize("spoken, voice, expected", [
+    ("Oui.", FR, "yes"), ("Oui.", TOM, "yes"), ("Yes.", EN, "yes"),
+    ("Non.", FR, "no"), ("Non.", TOM, "no"), ("No.", EN, "no"),
+    ("Laisse tomber.", FR, "no"),
+])
+def test_spoken_yes_no_are_clear(replies, spoken, voice, expected):
+    text = hear(spoken, voice)
+    assert replies.confirmation(text).value == expected, text
+
+
+@pytest.mark.parametrize("spoken, voice, index", [
+    ("Le deuxième.", FR, 1), ("Le premier.", TOM, 0), ("Numéro trois.", FR, 2),
+    ("The second one.", EN, 1),
+])
+def test_spoken_choices(replies, spoken, voice, index):
+    text = hear(spoken, voice)
+    assert replies.choice(text, ["Word", "Excel", "PowerPoint"]) == (
+        __import__("willow.voice.dialog", fromlist=["Reply"]).Reply.CHOICE, index), text
