@@ -22,6 +22,7 @@ import numpy as np
 from PySide6.QtCore import QObject, Signal
 
 from willow.voice import audio, models
+from willow.voice.earcons import Earcon, Earcons, duration
 from willow.voice.stt import Transcriber, WhisperTranscriber
 from willow.voice.tts import Speaker
 from willow.voice.vad import Phase, SileroVad, UtteranceDetector
@@ -48,6 +49,7 @@ class VoiceController(QObject):
                  mic_factory=audio.Microphone,
                  vad_factory: Callable[[], Callable[[np.ndarray], float]] | None = None,
                  ready: Callable[[], bool] = models.voice_ready,
+                 earcons=None,
                  parent: QObject | None = None):
         super().__init__(parent)
         self.transcriber = transcriber
@@ -57,6 +59,7 @@ class VoiceController(QObject):
         self._mic_factory = mic_factory
         self._vad_factory = vad_factory or self._silero
         self._ready = ready
+        self._earcons = earcons
         self._lock = threading.Lock()
         self._generation = 0
         self._mic = None
@@ -141,12 +144,19 @@ class VoiceController(QObject):
             return False
 
         log.info("Écoute")
+        # Son « je t'écoute » : ses blocs ne comptent pas comme de la parole.
+        skip = 0
+        if self._play(Earcon.LISTEN):
+            skip = int((duration(Earcon.LISTEN) + 0.06) * audio.SAMPLE_RATE / audio.FRAME) + 1
         self._set_state(generation, VoiceState.LISTENING)
-        threading.Thread(target=self._listen_worker, args=(generation, vad, frames),
+        threading.Thread(target=self._listen_worker, args=(generation, vad, frames, skip),
                          name="voice-listen", daemon=True).start()
         return True
 
-    def _listen_worker(self, generation: int, vad, frames: queue.Queue) -> None:
+    def _play(self, earcon: Earcon) -> bool:
+        return bool(self._earcons and self._earcons.play(earcon))
+
+    def _listen_worker(self, generation: int, vad, frames: queue.Queue, skip: int = 0) -> None:
         detector = UtteranceDetector(vad)
         started = time.monotonic()
         phase = Phase.WAITING
@@ -158,6 +168,9 @@ class VoiceController(QObject):
                     if time.monotonic() - started > 30:  # micro muet ou bloqué
                         phase = Phase.NO_SPEECH
                         break
+                    continue
+                if skip:
+                    skip -= 1
                     continue
                 phase = detector.feed(frame)
                 self.level.emit(audio.level(frame))
@@ -172,8 +185,10 @@ class VoiceController(QObject):
         if not self._current(generation):
             return
         if phase in (Phase.DONE, Phase.TOO_LONG):
+            self._play(Earcon.HEARD)
             self._transcribe(generation, detector.audio())
         else:
+            self._play(Earcon.NOTHING)
             self._set_state(generation, VoiceState.IDLE)
             self.failed.emit("voice.no_speech" if phase is Phase.NO_SPEECH else "voice.error")
 
@@ -261,4 +276,5 @@ def create_controller(settings, translator) -> VoiceController:
         speaker,
         microphone_name=lambda: settings.get("voice.microphone"),
         language=lambda: translator.language,
+        earcons=Earcons(lambda: settings.get("voice.sounds")),
     )

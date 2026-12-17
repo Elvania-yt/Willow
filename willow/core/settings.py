@@ -81,6 +81,7 @@ SCHEMA: tuple[Setting, ...] = (
     Setting("voice.mode", "hotkey", synced=True, choices=("hotkey", "text")),
     Setting("voice.microphone", "", synced=False),
     Setting("voice.speak", True, synced=True),
+    Setting("voice.sounds", True, synced=True),
     Setting("voice.fr_voice", "fr_FR-siwis-medium", synced=True,
             choices=("fr_FR-siwis-medium", "fr_FR-tom-medium")),
     Setting("voice.speed", 100, synced=True, minimum=50, maximum=200),

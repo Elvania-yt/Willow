@@ -198,3 +198,10 @@ def test_preview_speaks_a_sample(make):
     _, page, _, voice, _ = make()
     page.preview_card.button.click()
     assert voice.said == ["Bonjour, je suis Willow. Voici ma voix."]
+
+
+def test_listening_sounds_switch(make):
+    _, page, settings, *_ = make()
+    assert page.sounds_card.switch.isChecked()
+    page.sounds_card.switch.setChecked(False)
+    assert settings.get("voice.sounds") is False

@@ -78,6 +78,10 @@ class VoicePage(SettingsPage):
         names = self._microphone_names(microphones)
         if current_mic and current_mic not in names:
             names.append(current_mic)  # micro débranché : on garde le choix
+        self.sounds_card = SwitchCard(
+            FluentIcon.RINGER, tr("panel.voice.sounds"), tr("panel.voice.sounds.desc"),
+            bool(settings.get("voice.sounds")), lambda v: settings.set("voice.sounds", v),
+            tr("panel.on"), tr("panel.off"))
         self.mic_card = ComboCard(
             FluentIcon.MICROPHONE, tr("panel.voice.mic"), tr("panel.voice.mic.desc"),
             [(tr("panel.voice.mic.default"), "", True)] + [(n, n, True) for n in names],
@@ -112,7 +116,7 @@ class VoicePage(SettingsPage):
             tr("panel.voice.preview.button"), self.preview)
         self.preview_card.setEnabled(voice is not None)
 
-        self.add_group(tr("panel.voice"), [self.models_card, self.mode_card])
+        self.add_group(tr("panel.voice"), [self.models_card, self.mode_card, self.sounds_card])
         self.add_group(tr("panel.voice.mic"), [self.mic_card, self.mic_test_card])
         self.add_group(tr("panel.voice.speak"), [self.speak_card, self.voice_card,
                                                  self.speed_card, self.preview_card])
