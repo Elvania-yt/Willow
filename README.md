@@ -1,21 +1,23 @@
 # Willow
 
-Willow est un assistant pour Windows. Tu lui écris une commande, et il ouvre tes applis, trouve tes fichiers, pilote le PC, donne l'heure et te rappelle des choses. Tout reste sur ton PC.
+Willow est un assistant pour Windows. Tu lui parles ou tu lui écris une commande, et il ouvre tes applis, trouve tes fichiers, pilote le PC, donne l'heure et te rappelle des choses. Tout reste sur ton PC.
 
-Version 1.0 : les commandes se tapent au clavier. La voix arrive en V1.5.
+Version 1.5 : les commandes se disent à voix haute (après le raccourci) ou se tapent au clavier. Le mot d'éveil « Willow », pour parler sans toucher au clavier, viendra plus tard.
 
 ## Lancer Willow
 
 - Double-clic sur **`Willow.pyw`**, dans `C:\Projets\Willow`. Aucune fenêtre noire ne s'ouvre.
 - Ou bien, dans PowerShell, depuis `C:\Projets\Willow` : `.venv\Scripts\python.exe -m willow`.
 
-Au premier lancement, un assistant demande la langue, le raccourci, le démarrage avec Windows et les dossiers interdits. Ensuite, Willow vit dans la zone de notification : c'est la petite feuille près de l'horloge.
+Au premier lancement, un assistant demande la langue, le raccourci, le démarrage avec Windows, les dossiers interdits et les réglages de la voix (mode, micro, téléchargement des modèles). Ensuite, Willow vit dans la zone de notification : c'est la petite feuille près de l'horloge.
 
-- **`Ctrl+Alt+Espace`** ouvre la barre de texte. Tape une commande, puis Entrée. Échap la ferme. Les flèches haut et bas rappellent les commandes précédentes.
+- **`Ctrl+Alt+Espace`** ouvre la barre et écoute (« Je t'écoute… », avec un petit son). Dis ta commande : Willow s'arrête d'écouter tout seul quand tu te tais, puis l'exécute.
+- Pour écrire à la place, tape simplement : l'écoute s'arrête dès la première lettre. Entrée envoie la commande. Échap ferme la barre. Les flèches haut et bas rappellent les commandes précédentes.
+- Quand la barre est déjà ouverte (une question affichée), le raccourci réécoute. Pendant une écoute, il ferme la barre.
 - **Clic gauche sur la feuille** : met Willow en pause, ou le réveille.
 - **Clic droit sur la feuille** : ouvre la barre, les réglages, ou quitte Willow.
 
-Quand une commande réussit, Willow ne dit rien et fait l'action. Il répond seulement aux questions et en cas de problème.
+Quand une commande réussit, Willow ne dit rien et fait l'action. Il répond seulement aux questions et en cas de problème. Si tu lui as parlé, il répond à voix haute ; si tu as écrit, il répond par écrit.
 
 ## Ce que Willow sait faire
 
@@ -33,7 +35,7 @@ Quand une commande réussit, Willow ne dit rien et fait l'action. Il répond seu
 Toutes les commandes marchent aussi en anglais : « open Spotify », « find my resume », « remind me to call mom at 6pm »…
 
 Quelques détails :
-- **Confirmations** : Willow demande toujours avant d'éteindre, de redémarrer ou de verrouiller le PC. Tu réponds « oui », « non » ou « laisse tomber ».
+- **Confirmations** : Willow demande toujours avant d'éteindre, de redémarrer ou de verrouiller le PC. Tu réponds « oui », « non » ou « laisse tomber ». À la voix, il réécoute tout seul ta réponse et n'accepte qu'un « oui » net : au moindre doute, il redemande (deux fois au plus), puis laisse tomber sans rien faire.
 - **Plusieurs réponses possibles** : Willow affiche une liste. Tu choisis en cliquant ou en tapant « 2 », « le deuxième » ou le nom. Il retient ton choix pour la fois suivante.
 - **Fautes de frappe** : quand Willow n'est pas sûr, il demande « Tu voulais dire… ? ».
 - **Minuteurs et rappels** : une bulle Windows s'affiche quand c'est l'heure. Les minuteurs sont perdus si Willow s'arrête. Les rappels sont gardés : un rappel passé pendant que le PC était éteint s'affiche au démarrage suivant.
@@ -42,6 +44,7 @@ Quelques détails :
 
 Ouvre les réglages par le clic droit sur la feuille, ou tape « ouvre les réglages ».
 
+- **Voix** : modèles de la voix (téléchargement), mode d'écoute (raccourci ou texte seulement), sons d'écoute, micro et son test, réponses parlées, voix française (Siwis ou Tom), vitesse, et un bouton pour écouter un exemple.
 - **Général** : langue, raccourci, démarrage avec Windows et bouton pour éteindre Willow. Le démarrage avec Windows peut être différé (30 s par défaut), immédiat ou désactivé.
 - **Personnalité** : ton sobre, majordome ou décontracté.
 - **Fichiers** : les dossiers interdits. Willow n'y cherche jamais et ne les note nulle part.
@@ -51,6 +54,8 @@ Ouvre les réglages par le clic droit sur la feuille, ou tape « ouvre les régl
 ## Vie privée
 
 - Willow n'envoie rien sur Internet. Seuls les sites que tu lui demandes d'ouvrir s'ouvrent dans ton navigateur.
+- La voix marche sans Internet. Seul le téléchargement des modèles (environ 440 Mo, une seule fois, quand tu cliques sur « Télécharger ») passe par Internet, depuis Hugging Face.
+- Le micro n'est ouvert que pendant une écoute. Le son n'est jamais enregistré, ni sur le disque ni dans le journal.
 - Ses données sont dans `%APPDATA%\Willow` :
   - `settings.json` pour les réglages ;
   - `willow.db` pour les rappels, l'historique et l'apprentissage ;
@@ -62,6 +67,8 @@ Ouvre les réglages par le clic droit sur la feuille, ou tape « ouvre les régl
 - **Le raccourci ne marche pas** : une autre appli l'utilise peut-être. Willow le signale par une bulle. Change le raccourci dans Réglages → Général.
 - **Une appli récemment installée n'est pas trouvée** : quand Willow ne trouve rien, il relit la liste des applis installées (au plus une fois toutes les 10 minutes). Réessaie un peu plus tard, ou relance Willow.
 - **Un fichier n'est pas trouvé** : Willow utilise l'index de recherche de Windows, qui couvre surtout tes dossiers perso. Pour chercher ailleurs, ajoute « partout » à ta commande.
+- **Willow ne m'entend pas** : vérifie le micro choisi dans Réglages → Voix, et fais « Tester » (la barre doit bouger quand tu parles). Si les modèles ne sont pas installés, le raccourci ouvre seulement la barre de texte.
+- **Willow comprend mal** : parle normalement, après le petit son. Tu peux toujours taper la commande à la place.
 - **Signaler un problème** : Réglages → Aide → Signaler. Joins le fichier `willow.log` à l'e-mail.
 
 ## Pour le développement

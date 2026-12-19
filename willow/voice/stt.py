@@ -51,7 +51,8 @@ ARTICLES = {"un", "une", "la", "le", "les", "l", "du", "des", "de", "en", "a", "
 
 # Phrase d'exemple donnée à Whisper avant d'écouter : elle lui apprend « Willow »
 # et l'aide sur les mots très courts (« oui », « non »). Jamais transcrite.
-PROMPT = " Willow, ouvre Spotify. Mets la musique. Oui. Non. Willow, open Spotify. Yes. No."
+PROMPT = (" Willow, ouvre Spotify. Lance Word. Trouve mon CV. Mets la musique. Monte le son."
+          " Oui. Non. Willow, open Spotify. Find my file. Yes. No.")
 
 
 def clean_transcript(text: str) -> str:
