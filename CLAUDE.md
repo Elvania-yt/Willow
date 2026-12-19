@@ -128,6 +128,7 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 - Routine : étapes dans l'ordre, silencieuse si tout va bien ; à la première erreur ou question, elle s'arrête et dit « Étape n sur N ». Les actions à confirmer (éteindre, verrouiller…) sont autorisées et confirmées **une seule fois, avant de commencer**.
 - Plan en 7 étapes : 1 enregistrement · 2 reconnaissance · 3 exécution des routines · 4 éditeur dans le panneau · 5 création d'alias par une commande (« quand je dis X, fais Y », alias simples seulement, avec confirmation) · 6 commandes de gestion (« mes raccourcis », suppression avec confirmation, aide) · 7 finitions (recette écrit + voix, 2.0.0).
 - Pas de paramètres dans les alias en V2.
+- État : **étapes 1 à 3 faites** (`core/shortcuts.py` : modèle, vérifications, `ShortcutBook` ; `Dispatcher.run_shortcut`). Pas encore d'éditeur : les raccourcis ne se créent qu'en modifiant `shortcuts.items` dans `settings.json`. Une attente bloque le fil des commandes (une commande tapée pendant ce temps passe après la routine).
 
 ## Méthode de travail
 
