@@ -19,9 +19,11 @@ import time
 from dataclasses import dataclass
 from typing import Callable
 
-from willow.brain.base import Brain
+from willow.brain.base import Brain, ParseResult
 from willow.brain.basic import BasicBrain
+from willow.brain.normalize import normalize_text
 from willow.core.choices import parse_choice
+from willow.core.shortcuts import Shortcut, ShortcutBook
 from willow.plugins.base import (
     Choice,
     IntentSpec,
@@ -53,8 +55,12 @@ class _Pending:
 
 class Dispatcher:
     def __init__(self, plugins: list[Plugin], ctx: PluginContext, brain: Brain | None = None,
-                 clock: Callable[[], float] = time.monotonic):
+                 clock: Callable[[], float] = time.monotonic,
+                 shortcuts: ShortcutBook | None = None,
+                 sleep: Callable[[float], None] = time.sleep):
         self.ctx = ctx
+        self.shortcuts = shortcuts
+        self._sleep = sleep
         ctx.plugins = plugins
         self._clock = clock
         self._pending: _Pending | None = None
@@ -79,11 +85,21 @@ class Dispatcher:
                 return self.answer_choice(index)
 
         result = self.brain.parse(text)
-        if not result.understood:
+        shortcut, shortcut_result = self._match_shortcut(text)
+        if shortcut is None and not result.understood:
             # Correction acceptée une fois (« Tu voulais dire… ? » + oui) : retenue.
             alias = self.ctx.learned("alias", text)
             if alias:
                 result = self.brain.parse(alias)
+                shortcut, shortcut_result = self._match_shortcut(alias)
+        # Une phrase perso l'emporte sur une commande de Willow, sauf pendant un
+        # dialogue (oui / non / laisse tomber restent ceux de Willow).
+        if shortcut is not None and result.intent not in (YES, NO, CANCEL):
+            self.clear_pending()
+            self.ctx.record_command(text, "shortcuts.run")
+            return self._remember(self.run_shortcut(shortcut))
+        if not result.understood and (shortcut_result.score > result.score):
+            result = shortcut_result  # meilleure suggestion : une phrase perso
         log.info("Commande comprise : %s (score %.0f)", result.intent, result.score)
 
         if result.intent == CANCEL:
@@ -137,6 +153,79 @@ class Dispatcher:
     @property
     def has_pending(self) -> bool:
         return self._current_pending() is not None
+
+    # --- Raccourcis perso (V2) ---------------------------------------------------
+
+    def _match_shortcut(self, text: str):
+        if self.shortcuts is None:
+            return None, ParseResult(text)
+        return self.shortcuts.match(text)
+
+    def reserved_phrases(self) -> set[str]:
+        """Phrases que les raccourcis ne peuvent pas prendre : oui, non, laisse tomber…"""
+        return {normalize_text(p) for name in (YES, NO, CANCEL) if name in self._intents
+                for p in self._intents[name][1].phrases}
+
+    def understand_step(self, command: str) -> tuple[Plugin, IntentSpec, dict] | None:
+        """Ce que ferait une étape (commande Willow), sans l'exécuter.
+
+        Jamais un autre raccourci (pas de boucle), jamais oui / non."""
+        result = self.brain.parse(command)
+        if not result.understood or result.intent in (YES, NO, CANCEL):
+            return None
+        plugin, spec = self._intents[result.intent]
+        return plugin, spec, result.params
+
+    def run_shortcut(self, shortcut: Shortcut) -> Response:
+        """Lance un alias ou une routine. Les actions à confirmer le sont une seule
+        fois, avant la première étape."""
+        log.info("Raccourci perso lancé (%d étape(s))", len(shortcut.steps))
+        risky = []
+        for command in shortcut.commands:
+            understood = self.understand_step(command)
+            if understood is not None and understood[1].confirm:
+                risky.append((command, understood[1]))
+        if not risky:
+            return self._play(shortcut)
+        if shortcut.is_routine:
+            actions = ", ".join(f"« {command} »" for command, _ in risky)
+            question = self.ctx.tr("shortcuts.confirm", name=shortcut.name, actions=actions)
+        else:
+            question = self.ctx.tr(risky[0][1].confirm_key or "confirm.generic")
+        return confirm(question, lambda: self._play(shortcut))
+
+    def _play(self, shortcut: Shortcut) -> Response:
+        total = len(shortcut.steps)
+        answers: list[str] = []
+        app_command = None
+        for number, step in enumerate(shortcut.steps, 1):
+            if step.is_wait:
+                self._sleep(step.wait)
+                continue
+            understood = self.understand_step(step.command)
+            if understood is None:
+                key = ("shortcuts.step_not_understood" if shortcut.is_routine
+                       else "shortcuts.alias_not_understood")
+                log.warning("Raccourci perso : étape %d/%d incomprise", number, total)
+                return error(self.ctx.tr(key, n=number, total=total, name=shortcut.name,
+                                         command=step.command))
+            response = self.run(*understood)  # déjà confirmé si besoin
+            if response.kind in (ResponseKind.SILENT, ResponseKind.ANSWER):
+                if response.kind is ResponseKind.ANSWER and response.text:
+                    answers.append(response.text)
+                app_command = response.app_command or app_command
+                continue
+            # Erreur ou question (plusieurs fichiers…) : la routine s'arrête ici.
+            log.info("Raccourci perso arrêté à l'étape %d/%d", number, total)
+            if shortcut.is_routine:
+                response.text = self.ctx.tr("shortcuts.step_stopped", n=number, total=total,
+                                            name=shortcut.name, text=response.text)
+            return response
+        if answers:
+            response = answer("\n".join(answers))
+            response.app_command = app_command
+            return response
+        return silent(app_command)
 
     # --- Exécution --------------------------------------------------------------
 

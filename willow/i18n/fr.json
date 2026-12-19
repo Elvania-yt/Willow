@@ -306,5 +306,23 @@
     "butler": "Je suis à votre service. Appuyez sur {combo} et parlez-moi.",
     "casual": "C'est bon, je suis prêt ! Fais {combo} et parle-moi."
   },
-  "voice.ready": "La voix est prête : appuie sur {combo} et parle."
+  "voice.ready": "La voix est prête : appuie sur {combo} et parle.",
+  "shortcuts.confirm": {
+    "sober": "« {name} » va faire : {actions}. Tu confirmes ?",
+    "butler": "« {name} » va faire : {actions}. Le confirmez-vous ?",
+    "casual": "« {name} » va faire : {actions}. On y va ?"
+  },
+  "shortcuts.step_stopped": "« {name} », étape {n} sur {total} : {text}",
+  "shortcuts.step_not_understood": "« {name} », étape {n} sur {total} : je n'ai pas compris « {command} ». Corrige-la dans les réglages, section Raccourcis perso.",
+  "shortcuts.alias_not_understood": "« {name} » : je n'ai pas compris « {command} ». Corrige-le dans les réglages, section Raccourcis perso.",
+  "shortcuts.error.name": "Donne un nom de 60 caractères au plus.",
+  "shortcuts.error.phrase_count": "Il faut entre 1 et 10 phrases.",
+  "shortcuts.error.phrase": "Une phrase est vide, trop longue (80 caractères au plus) ou contient { }.",
+  "shortcuts.error.phrase_twice": "La même phrase est écrite deux fois.",
+  "shortcuts.error.phrase_reserved": "« oui », « non » ou « laisse tomber » ne peuvent pas lancer un raccourci.",
+  "shortcuts.error.phrase_taken": "Une de ces phrases lance déjà un autre raccourci.",
+  "shortcuts.error.step_count": "Il faut entre 1 et 20 étapes, dont au moins une commande.",
+  "shortcuts.error.wait": "Une attente dure de 1 à 60 secondes.",
+  "shortcuts.error.command": "Une commande est vide ou trop longue (200 caractères au plus).",
+  "shortcuts.error.total_wait": "Les attentes ne doivent pas dépasser 2 minutes en tout."
 }

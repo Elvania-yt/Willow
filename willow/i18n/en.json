@@ -306,5 +306,23 @@
     "butler": "At your service. Press {combo} and speak to me.",
     "casual": "All set! Hit {combo} and talk to me."
   },
-  "voice.ready": "Voice is ready: press {combo} and speak."
+  "voice.ready": "Voice is ready: press {combo} and speak.",
+  "shortcuts.confirm": {
+    "sober": "\"{name}\" will do: {actions}. Confirm?",
+    "butler": "\"{name}\" will do: {actions}. Shall I proceed?",
+    "casual": "\"{name}\" will do: {actions}. Go?"
+  },
+  "shortcuts.step_stopped": "\"{name}\", step {n} of {total}: {text}",
+  "shortcuts.step_not_understood": "\"{name}\", step {n} of {total}: I didn't understand \"{command}\". Fix it in the settings, Custom shortcuts section.",
+  "shortcuts.alias_not_understood": "\"{name}\": I didn't understand \"{command}\". Fix it in the settings, Custom shortcuts section.",
+  "shortcuts.error.name": "Give it a name of up to 60 characters.",
+  "shortcuts.error.phrase_count": "It needs 1 to 10 phrases.",
+  "shortcuts.error.phrase": "A phrase is empty, too long (80 characters max) or contains { }.",
+  "shortcuts.error.phrase_twice": "The same phrase is written twice.",
+  "shortcuts.error.phrase_reserved": "\"yes\", \"no\" or \"never mind\" can't start a shortcut.",
+  "shortcuts.error.phrase_taken": "One of these phrases already starts another shortcut.",
+  "shortcuts.error.step_count": "It needs 1 to 20 steps, with at least one command.",
+  "shortcuts.error.wait": "A wait lasts 1 to 60 seconds.",
+  "shortcuts.error.command": "A command is empty or too long (200 characters max).",
+  "shortcuts.error.total_wait": "Waits can't add up to more than 2 minutes."
 }

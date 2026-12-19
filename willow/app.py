@@ -14,6 +14,7 @@ from willow.core.activation import ActivationServer, notify_running_instance
 from willow.core import autostart, forbidden
 from willow.core.dispatcher import Dispatcher
 from willow.core.history import History
+from willow.core.shortcuts import ShortcutBook
 from willow.core.hotkey import GlobalHotkey, Hotkey, HotkeyError, RegisterResult
 from willow.core.i18n import Translator, resolve_language
 from willow.core.paths import settings_path
@@ -137,7 +138,7 @@ class WillowApp:
         self.history = History(self.settings)
         ctx = PluginContext(self.settings, self.translator, notifier=self.notifier,
                             history=self.history)
-        self.dispatcher = Dispatcher(create_plugins(), ctx)
+        self.dispatcher = Dispatcher(create_plugins(), ctx, shortcuts=ShortcutBook(self.settings))
         self.runner = CommandRunner(self.dispatcher)
         self.replies = DialogReplies(self.dispatcher.brain, self.dispatcher.intents)
         self.runner.finished.connect(self.show_response)

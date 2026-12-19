@@ -369,3 +369,24 @@ def test_closing_the_bar_ends_the_dialog(app, qapp, silent_mic):
     app.bar.hide()
     process_events_until(qapp, lambda: False, timeout_ms=200)
     assert not app.voice.is_listening and app._question is None
+
+
+# --- V2 : raccourcis perso, à l'écrit et à la voix ------------------------------------
+
+
+def test_shortcut_from_settings_works_by_voice_and_text(app, qapp, voice):
+    from tests.test_shortcuts import routine
+    from willow.core import shortcuts
+
+    shortcuts.save(app.settings, [routine("Heure", ("donne-moi l'heure",), ("quelle heure est-il",))])
+    response = speak_to(app, qapp, voice, "Donne-moi l'heure.")
+    assert response.text.startswith("Il est")
+    assert process_events_until(qapp, lambda: voice.speaker.said)
+    voice.speaker.said.clear()
+    responses = []
+    app.runner.finished.connect(responses.append)
+    app.bar.open()
+    app.bar.edit.setText("donne moi l'heure")
+    app.bar._submit()
+    assert process_events_until(qapp, lambda: responses)
+    assert responses[0].text.startswith("Il est") and voice.speaker.said == []

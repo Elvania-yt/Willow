@@ -19,7 +19,10 @@ import logging
 import uuid
 from dataclasses import dataclass, field
 
+from willow.brain.base import ParseResult
+from willow.brain.basic import BasicBrain
 from willow.brain.normalize import normalize_text
+from willow.plugins.base import IntentSpec
 
 log = logging.getLogger("willow.shortcuts")
 
@@ -108,7 +111,8 @@ def problems(shortcut: Shortcut, others: list[Shortcut] = (),
     phrases = [normalize_text(p) for p in shortcut.phrases]
     if not phrases or len(phrases) > MAX_PHRASES:
         found.append("shortcuts.error.phrase_count")
-    if any(not p or len(raw) > MAX_PHRASE for p, raw in zip(phrases, shortcut.phrases)):
+    if any(not p or len(raw) > MAX_PHRASE or "{" in raw or "}" in raw
+           for p, raw in zip(phrases, shortcut.phrases)):
         found.append("shortcuts.error.phrase")
     if len(set(phrases)) != len(phrases):
         found.append("shortcuts.error.phrase_twice")
@@ -160,3 +164,41 @@ def save(settings, shortcuts: list[Shortcut]) -> None:
             raise ValueError("raccourci invalide")
     settings.set(SETTING, [s.to_dict() for s in shortcuts])
     log.info("Raccourcis perso enregistrés (%d)", len(shortcuts))
+
+
+INTENT_PREFIX = "shortcut:"
+
+
+class ShortcutBook:
+    """Les raccourcis en service, et le cerveau qui reconnaît leurs phrases.
+
+    Rechargé dès que le réglage change (éditeur du panneau) : la modification
+    s'applique tout de suite. Le remplacement est d'un bloc, donc sûr même si
+    une commande est en cours dans un autre thread."""
+
+    def __init__(self, settings):
+        self._settings = settings
+        self._state: tuple[dict[str, Shortcut], BasicBrain] = ({}, BasicBrain([]))
+        self.reload()
+        settings.subscribe(self._on_setting_changed)
+
+    def _on_setting_changed(self, key: str, _value) -> None:
+        if key == SETTING:
+            self.reload()
+
+    def reload(self) -> None:
+        items = load(self._settings)
+        specs = [IntentSpec(INTENT_PREFIX + s.id, s.phrases, ()) for s in items]
+        self._state = ({s.id: s for s in items}, BasicBrain(specs))
+
+    @property
+    def items(self) -> list[Shortcut]:
+        return list(self._state[0].values())
+
+    def match(self, text: str) -> tuple[Shortcut | None, ParseResult]:
+        """Le raccourci dont une phrase correspond (même avec des fautes), ou None."""
+        by_id, brain = self._state
+        result = brain.parse(text)
+        if result.understood:
+            return by_id.get(result.intent.removeprefix(INTENT_PREFIX)), result
+        return None, result
