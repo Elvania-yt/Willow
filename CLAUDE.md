@@ -119,6 +119,16 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 - Vie privée et sécurité : le son n'est jamais écrit sur disque ni dans les journaux. Claude n'écoute jamais le micro du propriétaire ; les tests n'utilisent ni micro ni haut-parleurs (voix de synthèse fabriquées en mémoire). Les essais au micro sont faits par le propriétaire.
 - Willow ne parle que si on lui a parlé, et coupe le micro pendant qu'il parle. Une confirmation vocale exige un « oui » net ; au moindre doute il redemande et n'agit pas.
 
+## Décisions validées (V2 : alias et routines)
+
+- Critère de fin : depuis les réglages, on crée, modifie, teste et supprime des alias et des routines, qui marchent à l'écrit et à la voix, en français et en anglais ; tous les tests passent.
+- La V2 passe avant le mot d'éveil (1.6).
+- Un raccourci perso = un nom, une ou plusieurs phrases déclencheuses, des étapes. Alias = une seule étape ; routine = plusieurs. Chaque étape est une commande Willow écrite normalement (« ouvre Teams », « volume à 30 »), ou une attente de quelques secondes. Rangés dans les réglages synchronisables (`shortcuts.items`).
+- Une phrase perso l'emporte sur une commande de Willow ; l'éditeur avertit du conflit. Les étapes ne peuvent pas lancer un autre raccourci (pas de boucle).
+- Routine : étapes dans l'ordre, silencieuse si tout va bien ; à la première erreur ou question, elle s'arrête et dit « Étape n sur N ». Les actions à confirmer (éteindre, verrouiller…) sont autorisées et confirmées **une seule fois, avant de commencer**.
+- Plan en 7 étapes : 1 enregistrement · 2 reconnaissance · 3 exécution des routines · 4 éditeur dans le panneau · 5 création d'alias par une commande (« quand je dis X, fais Y », alias simples seulement, avec confirmation) · 6 commandes de gestion (« mes raccourcis », suppression avec confirmation, aide) · 7 finitions (recette écrit + voix, 2.0.0).
+- Pas de paramètres dans les alias en V2.
+
 ## Méthode de travail
 
 - Version par version, et dans chaque version étape par étape. On vérifie que l'étape marche avant de passer à la suite.
