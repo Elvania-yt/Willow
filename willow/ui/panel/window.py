@@ -38,7 +38,7 @@ class SettingsWindow(FluentWindow):
                  clear_history: Callable[[], None] | None = None,
                  pick_folder: Callable[[], str | None] | None = None,
                  ask_yes_no: Callable[[str, str], bool] | None = None,
-                 voice=None, voice_page_options: dict | None = None):
+                 voice=None, voice_page_options: dict | None = None, downloader=None):
         super().__init__()
         self._settings = settings
         self._tr = translator
@@ -52,7 +52,8 @@ class SettingsWindow(FluentWindow):
         self.resize(900, 640)
 
         self.general_page = self._build_general()
-        self.voice_page = VoicePage(settings, translator, voice, **(voice_page_options or {}))
+        self.voice_page = VoicePage(settings, translator, voice, downloader=downloader,
+                                    **(voice_page_options or {}))
         self.personality_page = self._build_personality()
         self.intelligence_page = self._build_intelligence()
         self.files_page = self._build_files()

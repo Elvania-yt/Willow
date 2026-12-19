@@ -103,7 +103,7 @@ def test_download_shows_progress_then_finishes(make, qapp, monkeypatch):
     assert page.models_card.contentLabel.text() == "Téléchargement : 50 / 100 Mo"
     assert page.models_card.button.text() == "Annuler"
     gate.set()
-    assert process_events_until(qapp, lambda: not page._downloading)
+    assert process_events_until(qapp, lambda: not page.models_bar.isVisibleTo(page.models_card))
     assert page.models_card.contentLabel.text().startswith("Installés")
     assert voice.warmups == 1  # la voix se prépare aussitôt
 
@@ -121,7 +121,7 @@ def test_download_can_be_cancelled(make, qapp):
     page.toggle_download()
     assert started.wait(2)
     page.toggle_download()  # « Annuler »
-    assert process_events_until(qapp, lambda: not page._downloading)
+    assert process_events_until(qapp, lambda: not page.models_bar.isVisibleTo(page.models_card))
     assert page.models_card.button.text() == "Télécharger"
 
 
@@ -131,7 +131,7 @@ def test_failed_download_says_so(make, qapp):
 
     _, page, *_ = make(download=download)
     page.toggle_download()
-    assert process_events_until(qapp, lambda: not page._downloading)
+    assert process_events_until(qapp, lambda: not page.models_bar.isVisibleTo(page.models_card))
     assert page.models_card.contentLabel.text().startswith("Téléchargement échoué")
 
 

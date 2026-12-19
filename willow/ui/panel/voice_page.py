@@ -8,54 +8,38 @@ niveau : le son n'est ni gardé ni enregistré.
 from __future__ import annotations
 
 import logging
-import threading
 from typing import Callable
-
-from PySide6.QtCore import QObject, QTimer, Signal
 
 from willow.core.i18n import Translator
 from willow.core.settings import Settings
 from willow.ui.fluent import FluentIcon, ProgressBar
 from willow.ui.panel.cards import ButtonCard, ComboCard, SettingsPage, SwitchCard
+from willow.ui.voice_tools import MicLevelTest, ModelDownloader
 from willow.voice import audio, models
 
 log = logging.getLogger("willow.panel")
 
 SPEEDS = (70, 85, 100, 115, 130, 150)
-MIC_TEST_MS = 15_000
-
-
-class _Relay(QObject):
-    """Passe les nouvelles d'un thread (téléchargement, micro) à l'interface."""
-
-    progress = Signal(int, int)
-    finished = Signal(str)  # "" = réussi, sinon "failed" ou "cancelled"
-    level = Signal(float)
 
 
 class VoicePage(SettingsPage):
     def __init__(self, settings: Settings, translator: Translator, voice=None,
                  download: Callable | None = None,
                  microphones: Callable[[], list] | None = None,
-                 mic_factory=None, parent=None):
+                 mic_factory=None, downloader: ModelDownloader | None = None, parent=None):
         super().__init__("voice", parent)
         self._settings = settings
         self._tr = translator
         self._voice = voice
-        # Résolus à l'appel (et non à la définition) : les tests peuvent les remplacer.
-        self._download = download or (lambda **kw: models.download(**kw))
-        self._mic_factory = mic_factory or (lambda *a: audio.Microphone(*a))
+        # Le téléchargeur de l'application (partagé avec l'assistant), sinon le nôtre.
+        self._owns_downloader = downloader is None
+        self._downloader = downloader or ModelDownloader(download, self)
+        self._downloader.progress.connect(self._on_progress)
+        self._downloader.finished.connect(self._on_download_finished)
+        self._mic_test = MicLevelTest(mic_factory, self)
+        self._mic_test.level.connect(self._on_test_level)
+        self._mic_test.stopped.connect(self._on_mic_test_stopped)
         microphones = microphones or (lambda: audio.list_microphones())
-        self._relay = _Relay(self)
-        self._relay.progress.connect(self._on_progress)
-        self._relay.finished.connect(self._on_download_finished)
-        self._relay.level.connect(self._on_test_level)
-        self._downloading = False
-        self._cancel = threading.Event()
-        self._test_mic = None
-        self._test_timer = QTimer(self)
-        self._test_timer.setSingleShot(True)
-        self._test_timer.timeout.connect(self.stop_mic_test)
 
         tr = translator.tr
         self.models_card = ButtonCard(FluentIcon.DOWNLOAD, tr("panel.voice.models"),
@@ -67,6 +51,10 @@ class VoicePage(SettingsPage):
         self.models_card.hBoxLayout.insertWidget(self.models_card.hBoxLayout.count() - 2,
                                                  self.models_bar)
         self._refresh_models()
+        if self._downloader.running:  # lancé depuis l'assistant
+            self._show_downloading()
+            if self._downloader.last_progress:
+                self._on_progress(*self._downloader.last_progress)
 
         self.mode_card = ComboCard(
             FluentIcon.MICROPHONE, tr("panel.voice.mode"), tr("panel.voice.mode.desc"),
@@ -142,31 +130,21 @@ class VoicePage(SettingsPage):
             self.models_card.setContent(tr("panel.voice.models.installed", size=size))
             self.models_card.button.hide()
 
+    @property
+    def _downloading(self) -> bool:
+        return self._downloader.running
+
     def toggle_download(self) -> None:
-        if self._downloading:
-            self._cancel.set()
+        if self._downloader.running:
+            self._downloader.cancel()
             return
-        self._downloading = True
-        self._cancel.clear()
+        if self._downloader.start():
+            self._show_downloading()
+
+    def _show_downloading(self) -> None:
         self.models_card.button.setText(self._tr.tr("panel.cancel"))
         self.models_bar.setValue(0)
         self.models_bar.show()
-        log.info("Téléchargement des modèles de la voix demandé")
-        threading.Thread(target=self._download_worker, name="voice-download",
-                         daemon=True).start()
-
-    def _download_worker(self) -> None:
-        try:
-            self._download(progress=self._relay.progress.emit,
-                           cancelled=self._cancel.is_set)
-        except models.DownloadCancelled:
-            result = "cancelled"
-        except Exception as exc:
-            log.error("Téléchargement des modèles échoué (%s)", exc)
-            result = "failed"
-        else:
-            result = ""
-        self._relay.finished.emit(result)
 
     def _on_progress(self, done: int, total: int) -> None:
         if total:
@@ -175,20 +153,20 @@ class VoicePage(SettingsPage):
                 "panel.voice.models.progress", done=round(done / 1e6), total=round(total / 1e6)))
 
     def _on_download_finished(self, result: str) -> None:
-        self._downloading = False
         self.models_bar.hide()
         self.models_card.button.setText(self._tr.tr("panel.voice.models.download"))
         self._refresh_models()
         if result == "failed":
             self.models_card.setContent(self._tr.tr("panel.voice.models.failed"))
-        elif not result and self._voice is not None:
-            self._voice.warm_up()
+        elif not result and self._owns_downloader and self._voice is not None:
+            self._voice.warm_up()  # sinon c'est l'application qui s'en charge
+
 
     # --- Test du micro ------------------------------------------------------------
 
     @property
     def mic_testing(self) -> bool:
-        return self._test_mic is not None
+        return self._mic_test.running
 
     def toggle_mic_test(self) -> None:
         if self.mic_testing:
@@ -199,29 +177,18 @@ class VoicePage(SettingsPage):
     def start_mic_test(self) -> None:
         if self._voice is not None:
             self._voice.cancel()  # un seul usage du micro à la fois
-        mic = self._mic_factory(self._settings.get("voice.microphone"),
-                                lambda frame: self._relay.level.emit(audio.level(frame)))
-        try:
-            mic.start()
-        except Exception as exc:
-            log.error("Test du micro impossible (%s)", type(exc).__name__)
+        if not self._mic_test.start(self._settings.get("voice.microphone")):
             self.mic_test_card.setContent(self._tr.tr("voice.mic_error"))
             return
-        self._test_mic = mic
         self.mic_level.setValue(0)
         self.mic_level.show()
         self.mic_test_card.button.setText(self._tr.tr("panel.voice.mic_test.stop"))
         self.mic_test_card.setContent(self._tr.tr("panel.voice.mic_test.desc"))
-        self._test_timer.start(MIC_TEST_MS)
 
     def stop_mic_test(self) -> None:
-        mic, self._test_mic = self._test_mic, None
-        self._test_timer.stop()
-        if mic is not None:
-            try:
-                mic.stop()
-            except Exception:
-                log.exception("Arrêt du test du micro impossible")
+        self._mic_test.stop()
+
+    def _on_mic_test_stopped(self) -> None:
         self.mic_level.hide()
         self.mic_test_card.button.setText(self._tr.tr("panel.voice.mic_test.start"))
 

@@ -117,7 +117,7 @@
   "panel.language": "Language",
   "panel.language.desc": "Language of Willow's texts. Commands are understood in French and English.",
   "panel.language.auto": "Windows language",
-  "panel.hotkey": "Text bar shortcut",
+  "panel.hotkey": "Shortcut to talk or type",
   "panel.hotkey.title": "New shortcut",
   "panel.hotkey.explain": "Press the key combination that will open the text bar.",
   "panel.hotkey.press": "Press the keys…",
@@ -223,7 +223,6 @@
   "first_run.title": "Welcome to Willow",
   "first_run.welcome": "Hi, I'm Willow!",
   "first_run.intro": "A few quick settings before we start. You can change everything later in my settings (right-click my leaf, near the clock).",
-  "first_run.later": "Listening mode and microphone will come with voice.",
   "first_run.start": "Let's go",
   "first_run.ready": {
     "sober": "Willow is ready. Press {combo} to type a command.",
@@ -300,5 +299,12 @@
     "casual": "OK, forget it. I didn't do anything."
   },
   "panel.voice.sounds": "Listening sounds",
-  "panel.voice.sounds.desc": "A short sound when Willow starts listening, then when it has heard you."
+  "panel.voice.sounds.desc": "A short sound when Willow starts listening, then when it has heard you.",
+  "first_run.voice_note": "Voice runs on this PC, offline, once the models are downloaded (only once). The microphone only opens when you press the shortcut.",
+  "first_run.ready_voice": {
+    "sober": "Willow is ready. Press {combo} and talk to it (or type).",
+    "butler": "At your service. Press {combo} and speak to me.",
+    "casual": "All set! Hit {combo} and talk to me."
+  },
+  "voice.ready": "Voice is ready: press {combo} and speak."
 }

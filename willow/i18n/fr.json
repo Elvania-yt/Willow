@@ -117,7 +117,7 @@
   "panel.language": "Langue",
   "panel.language.desc": "Langue des textes de Willow. Les commandes sont comprises en français et en anglais.",
   "panel.language.auto": "Langue de Windows",
-  "panel.hotkey": "Raccourci de la barre de texte",
+  "panel.hotkey": "Raccourci pour parler ou écrire",
   "panel.hotkey.title": "Nouveau raccourci",
   "panel.hotkey.explain": "Appuie sur la combinaison de touches qui ouvrira la barre de texte.",
   "panel.hotkey.press": "Appuie sur les touches…",
@@ -223,7 +223,6 @@
   "first_run.title": "Bienvenue dans Willow",
   "first_run.welcome": "Bonjour, je suis Willow !",
   "first_run.intro": "Quelques réglages rapides avant de commencer. Tout se change ensuite dans mes réglages (clic droit sur ma feuille, près de l'horloge).",
-  "first_run.later": "Le mode d'écoute et le micro arriveront avec la voix.",
   "first_run.start": "C'est parti",
   "first_run.ready": {
     "sober": "Willow est prêt. Appuie sur {combo} pour lui écrire.",
@@ -300,5 +299,12 @@
     "casual": "Bon, je laisse tomber. J'ai rien fait."
   },
   "panel.voice.sounds": "Sons d'écoute",
-  "panel.voice.sounds.desc": "Un petit son quand Willow commence à écouter, puis quand il t'a entendu."
+  "panel.voice.sounds.desc": "Un petit son quand Willow commence à écouter, puis quand il t'a entendu.",
+  "first_run.voice_note": "La voix marche sur ce PC, sans Internet, une fois les modèles téléchargés (une seule fois). Le micro n'est ouvert que quand tu appuies sur le raccourci.",
+  "first_run.ready_voice": {
+    "sober": "Willow est prêt. Appuie sur {combo} et parle-lui (ou écris).",
+    "butler": "Je suis à votre service. Appuyez sur {combo} et parlez-moi.",
+    "casual": "C'est bon, je suis prêt ! Fais {combo} et parle-moi."
+  },
+  "voice.ready": "La voix est prête : appuie sur {combo} et parle."
 }

@@ -28,6 +28,7 @@ from willow.ui.fluent import Theme, setTheme
 from willow.ui.icons import app_icon
 from willow.ui.panel.window import SettingsWindow
 from willow.ui.tray import TrayIcon
+from willow.ui.voice_tools import ModelDownloader
 from willow.voice.controller import VoiceController, VoiceState, create_controller
 from willow.voice.dialog import DialogReplies, Reply
 from willow.voice.tts import spoken_text
@@ -157,6 +158,9 @@ class WillowApp:
         self.state.changed.connect(lambda _s: self._mute_if_paused())
         if self.voice_enabled():
             self.voice.warm_up()
+        # Un seul téléchargeur : lancé dans l'assistant, il se suit dans le panneau.
+        self.downloader = ModelDownloader(parent=self.qt_app)
+        self.downloader.finished.connect(self._on_models_downloaded)
 
         self.panel: SettingsWindow | None = None
         self.settings.subscribe(self._on_setting_changed)
@@ -190,6 +194,7 @@ class WillowApp:
         self.qt_app.quit()
 
     def shutdown(self) -> None:
+        self.downloader.cancel()  # le fichier .part est jeté, le prochain essai repart de zéro
         self.voice.shutdown()
         self.runner.wait(2000)
         for plugin in self.dispatcher.ctx.plugins:
@@ -246,6 +251,15 @@ class WillowApp:
             self.start_listening()
 
     # --- Voix -------------------------------------------------------------------
+
+    def _on_models_downloaded(self, result: str) -> None:
+        if result or not self.voice.available():
+            return
+        self.voice.warm_up()
+        if self.settings.get("voice.mode") != "text":
+            current = self.hotkey.current
+            combo = hotkey_label(current, self.translator) if current else "?"
+            self.tray.show_message(self.translator.tr("voice.ready", combo=combo))
 
     def voice_enabled(self) -> bool:
         """Écoute au raccourci : mode voix choisi et modèles installés
@@ -450,7 +464,7 @@ class WillowApp:
             self.panel = SettingsWindow(self.settings, self.translator,
                                         lambda: self.hotkey.current,
                                         clear_history=self.clear_history,
-                                        voice=self.voice)
+                                        voice=self.voice, downloader=self.downloader)
             self.panel.quit_requested.connect(lambda: self.quit())
         if page:
             self.panel.show_page(page)
@@ -505,8 +519,10 @@ class WillowApp:
         """Premier lancement : quelques réglages, puis comment ouvrir la barre."""
         from willow.ui.first_run import FirstRunDialog
 
+        self.voice.cancel()
         self.first_run = FirstRunDialog(self.settings, self.translator,
-                                        lambda: self.hotkey.current)
+                                        lambda: self.hotkey.current,
+                                        downloader=self.downloader)
         self.first_run.finished.connect(lambda *_: self._first_run_done())
         self.first_run.show()
         self.first_run.raise_()
@@ -515,7 +531,8 @@ class WillowApp:
     def _first_run_done(self) -> None:
         current = self.hotkey.current
         combo = hotkey_label(current, self.translator) if current else "?"
-        self.tray.show_message(self.translator.tr("first_run.ready", combo=combo))
+        key = "first_run.ready_voice" if self.voice_enabled() else "first_run.ready"
+        self.tray.show_message(self.translator.tr(key, combo=combo))
 
     def apply_autostart_setting(self) -> None:
         """Registre en accord avec le réglage (et chemin à jour si le projet a bougé)."""

@@ -1,7 +1,8 @@
-"""Assistant du premier lancement : langue, raccourci, démarrage, dossiers interdits.
+"""Assistant du premier lancement : langue, raccourci, démarrage, dossiers
+interdits, et la voix (mode, micro et son test, téléchargement des modèles).
 
-(Le mode d'écoute et le test du micro arrivent avec la voix, en V1.5.)
-Les choix ne sont enregistrés qu'à la fin ; fermer la fenêtre garde les
+Le bouton « Télécharger » est le consentement au téléchargement des modèles ;
+le téléchargement continue après la fermeture de l'assistant. Les choix ne sont enregistrés qu'à la fin ; fermer la fenêtre garde les
 valeurs par défaut. Dans les deux cas, l'assistant ne revient plus : tout se
 règle ensuite dans le panneau.
 """
@@ -22,18 +23,24 @@ from willow.ui.fluent import (
     CaptionLabel,
     ComboBox,
     PrimaryPushButton,
+    ProgressBar,
     PushButton,
     SubtitleLabel,
 )
 from willow.ui.icons import app_icon
 from willow.ui.panel.hotkey_dialog import HotkeyDialog
+from willow.ui.voice_tools import MicLevelTest, ModelDownloader
+from willow.voice import audio, models
 
 
 class FirstRunDialog(QDialog):
     def __init__(self, settings: Settings, translator: Translator,
                  current_hotkey: Callable[[], Hotkey | None] = lambda: None,
                  pick_folder: Callable[[], str | None] | None = None,
-                 choose_hotkey: Callable[[], str | None] | None = None, parent=None):
+                 choose_hotkey: Callable[[], str | None] | None = None,
+                 downloader: ModelDownloader | None = None,
+                 microphones: Callable[[], list] | None = None,
+                 mic_factory=None, parent=None):
         super().__init__(parent)
         self._settings = settings
         self._tr = translator
@@ -76,6 +83,8 @@ class FirstRunDialog(QDialog):
         add_folder.clicked.connect(lambda *_: self.add_folder())
         self._refresh_folders()
 
+        self._build_voice(downloader, microphones, mic_factory)
+
         grid = QGridLayout()
         grid.setHorizontalSpacing(16)
         grid.setVerticalSpacing(12)
@@ -89,6 +98,13 @@ class FirstRunDialog(QDialog):
         grid.addWidget(BodyLabel(tr("panel.forbidden"), self), 3, 0)
         grid.addWidget(add_folder, 3, 1)
         grid.addWidget(self.folders_label, 4, 0, 1, 2)
+        grid.addWidget(BodyLabel(tr("panel.voice.mode"), self), 5, 0)
+        grid.addWidget(self.voice_mode, 5, 1)
+        grid.addWidget(BodyLabel(tr("panel.voice.mic"), self), 6, 0)
+        grid.addLayout(self.mic_row, 6, 1)
+        grid.addWidget(self.mic_error, 7, 1)
+        grid.addWidget(BodyLabel(tr("panel.voice.models"), self), 8, 0)
+        grid.addLayout(self.models_row, 8, 1)
 
         self.start_button = PrimaryPushButton(tr("first_run.start"), self)
         self.start_button.clicked.connect(lambda *_: self.finish())
@@ -102,8 +118,115 @@ class FirstRunDialog(QDialog):
         layout.addWidget(title)
         layout.addWidget(intro)
         layout.addLayout(grid)
-        layout.addWidget(CaptionLabel(tr("first_run.later"), self))
+        note = CaptionLabel(tr("first_run.voice_note"), self)
+        note.setWordWrap(True)
+        layout.addWidget(note)
         layout.addLayout(buttons)
+
+    def _build_voice(self, downloader, microphones, mic_factory) -> None:
+        tr = self._tr.tr
+        self.voice_mode = ComboBox(self)
+        for key in ("hotkey", "text"):
+            self.voice_mode.addItem(tr(f"panel.voice.mode.{key}"), userData=key)
+        self._select(self.voice_mode, self._settings.get("voice.mode"))
+
+        self.microphone = ComboBox(self)
+        self.microphone.addItem(tr("panel.voice.mic.default"), userData="")
+        try:
+            names = [m.name for m in (microphones or audio.list_microphones)()]
+        except Exception:
+            names = []
+        for name in names:
+            self.microphone.addItem(name, userData=name)
+        self._select(self.microphone, self._settings.get("voice.microphone"))
+        self.mic_test = MicLevelTest(mic_factory, self)
+        self.mic_test.level.connect(self._on_mic_level)
+        self.mic_test.stopped.connect(self._on_mic_test_stopped)
+        self.mic_button = PushButton(tr("panel.voice.mic_test.start"), self)
+        self.mic_button.clicked.connect(lambda *_: self.toggle_mic_test())
+        self.mic_level = ProgressBar(self)
+        self.mic_level.setRange(0, 100)
+        self.mic_level.setFixedWidth(100)
+        self.mic_level.hide()
+        self.mic_error = CaptionLabel(tr("voice.mic_error"), self)
+        self.mic_error.setWordWrap(True)
+        self.mic_error.hide()
+        self.mic_row = QHBoxLayout()
+        self.mic_row.addWidget(self.microphone, 1)
+        self.mic_row.addWidget(self.mic_level)
+        self.mic_row.addWidget(self.mic_button)
+
+        self.downloader = downloader or ModelDownloader(parent=self)
+        self.downloader.progress.connect(self._on_download_progress)
+        self.downloader.finished.connect(self._on_download_finished)
+        self.models_label = CaptionLabel(self)
+        self.models_label.setWordWrap(True)
+        self.models_bar = ProgressBar(self)
+        self.models_bar.setFixedWidth(100)
+        self.models_bar.hide()
+        self.download_button = PushButton(tr("panel.voice.models.download"), self)
+        self.download_button.clicked.connect(lambda *_: self.toggle_download())
+        self.models_row = QHBoxLayout()
+        self.models_row.addWidget(self.models_label, 1)
+        self.models_row.addWidget(self.models_bar)
+        self.models_row.addWidget(self.download_button)
+        self._refresh_models()
+        if self.downloader.running:
+            self._show_downloading()
+
+    # --- Voix -----------------------------------------------------------------------
+
+    def _refresh_models(self) -> None:
+        tr = self._tr.tr
+        todo = models.missing()
+        size = round(sum(m.size for m in (todo or models.CATALOG)) / 1e6)
+        key = "panel.voice.models.missing" if todo else "panel.voice.models.installed"
+        self.models_label.setText(tr(key, size=size))
+        self.download_button.setVisible(bool(todo))
+
+    def toggle_download(self) -> None:
+        if self.downloader.running:
+            self.downloader.cancel()
+        elif self.downloader.start():
+            self._show_downloading()
+
+    def _show_downloading(self) -> None:
+        self.download_button.setText(self._tr.tr("panel.cancel"))
+        self.models_bar.setValue(0)
+        self.models_bar.show()
+
+    def _on_download_progress(self, done: int, total: int) -> None:
+        if total:
+            self.models_bar.setValue(int(done * 100 / total))
+            self.models_label.setText(self._tr.tr(
+                "panel.voice.models.progress", done=round(done / 1e6), total=round(total / 1e6)))
+
+    def _on_download_finished(self, result: str) -> None:
+        self.models_bar.hide()
+        self.download_button.setText(self._tr.tr("panel.voice.models.download"))
+        self._refresh_models()
+        if result == "failed":
+            self.models_label.setText(self._tr.tr("panel.voice.models.failed"))
+
+    def toggle_mic_test(self) -> None:
+        if self.mic_test.running:
+            self.mic_test.stop()
+            return
+        ok = self.mic_test.start(self.microphone.currentData())
+        self.mic_error.setVisible(not ok)
+        if not ok:
+            return
+        self.mic_level.setValue(0)
+        self.mic_level.show()
+        self.mic_button.setText(self._tr.tr("panel.voice.mic_test.stop"))
+
+    def _on_mic_level(self, value: float) -> None:
+        if self.mic_test.running:
+            self.mic_level.setValue(int(value * 100))
+
+    def _on_mic_test_stopped(self) -> None:
+        self.mic_level.hide()
+        self.mic_button.setText(self._tr.tr("panel.voice.mic_test.start"))
 
     # --- Actions ------------------------------------------------------------------
 
@@ -130,11 +253,15 @@ class FirstRunDialog(QDialog):
         s.set("general.autostart", self.autostart.currentData())
         s.set(forbidden.SETTING, self.folders)
         s.set("general.hotkey", self.hotkey_text)
+        s.set("voice.mode", self.voice_mode.currentData())
+        s.set("voice.microphone", self.microphone.currentData())
         s.set("general.first_run_done", True)
         self.accept()
 
     def done(self, result: int) -> None:
         # Fermée sans « C'est parti » : valeurs par défaut, et on ne redemande pas.
+        # Le micro se ferme ; un téléchargement lancé continue en arrière-plan.
+        self.mic_test.stop()
         self._settings.set("general.first_run_done", True)
         super().done(result)
 
