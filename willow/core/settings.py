@@ -39,6 +39,10 @@ class Setting:
     choices: tuple | None = None
     minimum: int | None = None
     maximum: int | None = None
+    # Liste d'objets (raccourcis perso) : seule la forme générale est vérifiée
+    # ici ; chaque élément est vérifié par son propre module, qui ignore les
+    # éléments abîmés sans perdre les autres.
+    items_are_objects: bool = False
 
     def is_valid(self, value: Any) -> bool:
         # type() strict : True ne doit pas passer pour un entier, ni l'inverse.
@@ -50,8 +54,9 @@ class Setting:
             return False
         if self.maximum is not None and value > self.maximum:
             return False
-        if isinstance(value, list) and not all(isinstance(v, str) for v in value):
-            return False
+        if isinstance(value, list) and not self.items_are_objects:
+            if not all(isinstance(v, str) for v in value):
+                return False
         return True
 
 
@@ -85,6 +90,8 @@ SCHEMA: tuple[Setting, ...] = (
     Setting("voice.fr_voice", "fr_FR-siwis-medium", synced=True,
             choices=("fr_FR-siwis-medium", "fr_FR-tom-medium")),
     Setting("voice.speed", 100, synced=True, minimum=50, maximum=200),
+    # Raccourcis perso (V2) : alias et routines, voir core/shortcuts.py.
+    Setting("shortcuts.items", [], synced=True, items_are_objects=True),
 )
 
 _BY_KEY: dict[str, Setting] = {s.key: s for s in SCHEMA}
