@@ -14,6 +14,7 @@ from willow.core.activation import ActivationServer, notify_running_instance
 from willow.core import autostart, forbidden
 from willow.core.dispatcher import Dispatcher
 from willow.core.history import History
+from willow.core.shortcut_check import ShortcutChecker
 from willow.core.shortcuts import ShortcutBook
 from willow.core.hotkey import GlobalHotkey, Hotkey, HotkeyError, RegisterResult
 from willow.core.i18n import Translator, resolve_language
@@ -465,7 +466,8 @@ class WillowApp:
             self.panel = SettingsWindow(self.settings, self.translator,
                                         lambda: self.hotkey.current,
                                         clear_history=self.clear_history,
-                                        voice=self.voice, downloader=self.downloader)
+                                        voice=self.voice, downloader=self.downloader,
+                                        shortcut_checker=ShortcutChecker(self.dispatcher))
             self.panel.quit_requested.connect(lambda: self.quit())
         if page:
             self.panel.show_page(page)

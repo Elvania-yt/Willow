@@ -160,7 +160,8 @@ class BasicBrain(Brain):
             return ParseResult(text, score=best.score if best else 0.0)
         if best.score < ACCEPT_SCORE:
             return ParseResult(text, score=best.score, suggestion=self._fill(best))
-        return ParseResult(text, best.pattern.spec.name, best.params, best.score)
+        return ParseResult(text, best.pattern.spec.name, best.params, best.score,
+                           matched=self._fill(best))
 
     def _match(self, pattern: _Pattern, tokens: list[Token], text: str) -> _Candidate | None:
         alignment = _align(pattern.elements, tokens)

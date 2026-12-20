@@ -22,6 +22,7 @@ class ParseResult:
     params: dict[str, str] = field(default_factory=dict)
     score: float = 0.0
     suggestion: str | None = None  # phrase proposée quand rien n'est sûr
+    matched: str | None = None  # phrase reconnue, réécrite proprement (« ouvre Steam »)
 
     @property
     def understood(self) -> bool:

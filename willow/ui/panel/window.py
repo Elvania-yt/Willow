@@ -25,6 +25,7 @@ from willow.ui.fluent import FluentIcon, FluentWindow, MessageBox
 from willow.ui.icons import app_icon
 from willow.ui.panel.cards import ButtonCard, ComboCard, SettingsPage, SwitchCard
 from willow.ui.panel.hotkey_dialog import HotkeyDialog
+from willow.ui.panel.shortcuts_page import ShortcutsPage
 from willow.ui.panel.voice_page import VoicePage
 
 log = logging.getLogger("willow.panel")
@@ -38,7 +39,8 @@ class SettingsWindow(FluentWindow):
                  clear_history: Callable[[], None] | None = None,
                  pick_folder: Callable[[], str | None] | None = None,
                  ask_yes_no: Callable[[str, str], bool] | None = None,
-                 voice=None, voice_page_options: dict | None = None, downloader=None):
+                 voice=None, voice_page_options: dict | None = None, downloader=None,
+                 shortcut_checker=None, shortcut_editor=None):
         super().__init__()
         self._settings = settings
         self._tr = translator
@@ -54,6 +56,8 @@ class SettingsWindow(FluentWindow):
         self.general_page = self._build_general()
         self.voice_page = VoicePage(settings, translator, voice, downloader=downloader,
                                     **(voice_page_options or {}))
+        self.shortcuts_page = ShortcutsPage(settings, translator, shortcut_checker,
+                                            self._ask_yes_no, shortcut_editor)
         self.personality_page = self._build_personality()
         self.intelligence_page = self._build_intelligence()
         self.files_page = self._build_files()
@@ -63,6 +67,7 @@ class SettingsWindow(FluentWindow):
         tr = translator.tr
         self.addSubInterface(self.general_page, FluentIcon.SETTING, tr("panel.general"))
         self.addSubInterface(self.voice_page, FluentIcon.MICROPHONE, tr("panel.voice"))
+        self.addSubInterface(self.shortcuts_page, FluentIcon.LINK, tr("panel.shortcuts"))
         self.addSubInterface(self.personality_page, FluentIcon.CHAT, tr("panel.personality"))
         self.addSubInterface(self.intelligence_page, FluentIcon.ROBOT, tr("panel.intelligence"))
         self.addSubInterface(self.files_page, FluentIcon.FOLDER, tr("panel.files"))
@@ -274,7 +279,8 @@ class SettingsWindow(FluentWindow):
         return self.stackedWidget.currentWidget().objectName()
 
     def show_page(self, name: str) -> None:
-        for page in (self.general_page, self.voice_page, self.personality_page, self.intelligence_page,
+        for page in (self.general_page, self.voice_page, self.shortcuts_page,
+                     self.personality_page, self.intelligence_page,
                      self.files_page, self.privacy_page, self.help_page):
             if page.objectName() == name:
                 self.switchTo(page)
