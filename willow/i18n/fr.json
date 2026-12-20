@@ -362,5 +362,16 @@
   "shortcuts.editor.step_nested": "✗ C'est un de tes raccourcis : une étape ne peut pas en lancer un autre.",
   "shortcuts.editor.steps_bad": "Corrige les étapes marquées ✗ avant d'enregistrer.",
   "shortcuts.editor.conflict_title": "Phrase déjà connue de Willow",
-  "shortcuts.editor.conflict": "Pour Willow, « {phrase} » veut déjà dire « {command} ». Ton raccourci passera avant. Enregistrer quand même ?"
+  "shortcuts.editor.conflict": "Pour Willow, « {phrase} » veut déjà dire « {command} ». Ton raccourci passera avant. Enregistrer quand même ?",
+  "help.shortcuts": "créer tes propres raccourcis (« quand je dis mode jeu, ouvre Steam ») ; les routines se font dans les réglages",
+  "shortcuts.create.howto": "Dis par exemple : « quand je dis mode jeu, ouvre Steam ». Pour une routine de plusieurs étapes, passe par les réglages, section Raccourcis perso.",
+  "shortcuts.create.confirm": "Je crée ce raccourci : quand tu dis « {phrase} », je fais « {command} ». {note}Tu confirmes ?",
+  "shortcuts.create.conflict_note": "Pour l'instant, « {phrase} » veut dire « {builtin} » : ton raccourci passera avant. ",
+  "shortcuts.create.done": "C'est noté : dis « {phrase} » quand tu veux. Tu peux le modifier dans les réglages, section Raccourcis perso.",
+  "shortcuts.create.not_understood": "Je ne sais pas faire « {command} », donc je ne peux pas en faire un raccourci.",
+  "shortcuts.create.suggest": "Je ne suis pas sûr de comprendre « {command} ». Tu voulais dire « {suggestion} » ? Redemande avec cette commande.",
+  "shortcuts.create.nested": "« {command} » est déjà un de tes raccourcis : un raccourci ne peut pas en lancer un autre.",
+  "shortcuts.create.taken": "« {phrase} » lance déjà ton raccourci « {name} ». Modifie-le dans les réglages, section Raccourcis perso.",
+  "shortcuts.create.full": "Tu as déjà {max} raccourcis, le maximum. Supprimes-en un dans les réglages.",
+  "shortcuts.create.invalid": "Je ne peux pas créer ce raccourci. {reason}"
 }

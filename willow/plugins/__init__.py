@@ -12,6 +12,7 @@ from willow.plugins.info import InfoPlugin
 from willow.plugins.media import MediaPlugin
 from willow.plugins.open import OpenPlugin
 from willow.plugins.reminders import RemindersPlugin
+from willow.plugins.shortcuts import ShortcutsPlugin
 from willow.plugins.system import SystemPlugin
 from willow.plugins.web import WebPlugin
 
@@ -25,6 +26,7 @@ PLUGIN_CLASSES: list[type[Plugin]] = [
     SystemPlugin,
     InfoPlugin,
     RemindersPlugin,
+    ShortcutsPlugin,
 ]
 
 

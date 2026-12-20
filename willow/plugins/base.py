@@ -172,6 +172,10 @@ class Plugin:
     def stop(self) -> None:
         """Arrêt de Willow : libère threads et ressources. Facultatif."""
 
+    def bind_dispatcher(self, dispatcher) -> None:
+        """Reçoit le répartiteur (raccourcis perso : comprendre une commande sans
+        l'exécuter). Facultatif."""
+
     def execute(self, intent: str, params: dict[str, str], ctx: PluginContext) -> Response:
         raise NotImplementedError
 

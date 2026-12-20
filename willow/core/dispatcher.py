@@ -71,6 +71,8 @@ class Dispatcher:
                     raise ValueError(f"Intention en double : {spec.name}")
                 self._intents[spec.name] = (plugin, spec)
         self.brain = brain or BasicBrain([spec for _, spec in self._intents.values()])
+        for plugin in plugins:
+            plugin.bind_dispatcher(self)
 
     # --- Entrées ------------------------------------------------------------------
 

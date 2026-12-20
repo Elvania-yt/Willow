@@ -390,3 +390,23 @@ def test_shortcut_from_settings_works_by_voice_and_text(app, qapp, voice):
     app.bar._submit()
     assert process_events_until(qapp, lambda: responses)
     assert responses[0].text.startswith("Il est") and voice.speaker.said == []
+
+
+def test_alias_created_by_voice_then_used(app, qapp, voice):
+    """V2 étape 5 : « quand je dis X, fais Y » à la voix, oui à la voix, puis X marche."""
+    from willow.core import shortcuts
+
+    response = speak_to(app, qapp, voice, "Quand je dis donne l'heure stp, quelle heure est-il.")
+    assert "quand tu dis « donne l'heure stp »" in response.text
+    voice.frames = None  # Willow écoute la réponse
+    responses = []
+    app.runner.finished.connect(responses.append)
+    reply(app, qapp, voice, "Oui.")
+    assert process_events_until(qapp, lambda: responses, timeout_ms=5000)
+    app.runner.finished.disconnect(responses.append)
+    assert responses[0].text.startswith("C'est noté")
+    assert shortcuts.load(app.settings)[0].phrases == ("donne l'heure stp",)
+    voice.frames = SENTENCE
+    voice.speaker.said.clear()
+    response = speak_to(app, qapp, voice, "Donne l'heure, stp.")
+    assert response.text.startswith("Il est")
