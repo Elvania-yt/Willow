@@ -155,3 +155,15 @@ def test_nothing_about_the_shortcut_is_logged(world, caplog):
         world.say("quand je dis code secret, ouvre Netflix")
         world.say("oui")
     assert "code secret" not in caplog.text and "Netflix" not in caplog.text
+
+
+@pytest.mark.parametrize("said, phrase, command", [
+    ("When I say music, time. Open Spotify", "music time", "Open Spotify"),  # virgule de Whisper
+    ("quand je dis mode, cinéma. Ouvre Netflix", "mode cinéma", "Ouvre Netflix"),
+    ("quand je dis X, cherche chats, chiens", "X", "cherche chats, chiens"),
+    ("quand je dis version 1.5, ouvre Steam", "version 1.5", "ouvre Steam"),
+])
+def test_best_cut_is_chosen(world, said, phrase, command):
+    response = world.say(said)
+    assert response.kind is ResponseKind.CONFIRM
+    assert f"« {phrase} »" in response.text and f"« {command} »" in response.text

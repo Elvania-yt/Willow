@@ -91,7 +91,8 @@ def test_delete_without_name_asks_which(world):
     response = world.say("efface le raccourci")
     assert response.kind is ResponseKind.CHOICES
     assert len(response.choices) == 2
-    response = world.say("2")
+    assert [c.label for c in response.choices] == ["Mon jeu", "Mode travail"]
+    response = world.say("mode travail")  # par le nom, comme à la voix
     assert response.kind is ResponseKind.CONFIRM and "mode travail" in response.text
     world.say("oui")
     assert names(world) == ["Mon jeu"]
@@ -144,7 +145,10 @@ def test_general_help_mentions_listing_and_deleting(world):
 def test_step_cannot_manage_shortcuts(world, command):
     check = ShortcutChecker(world.dispatcher).step(command)
     assert not check.ok and check.managing
-    response = world.say(f"quand je dis au revoir, {command}")
+
+
+def test_alias_cannot_delete_a_shortcut(world):
+    response = world.say("quand je dis au revoir, supprime le raccourci mon jeu")
     assert response.kind is ResponseKind.ERROR
 
 

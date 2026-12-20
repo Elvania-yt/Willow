@@ -26,6 +26,7 @@ class StepCheck:
     nested: bool = False  # c'est la phrase d'un raccourci perso : interdit
     managing: bool = False  # crée ou supprime un raccourci : interdit dans une étape
     suggestion: str | None = None  # « tu voulais dire… » quand ce n'est pas sûr
+    score: float = 0.0  # confiance du cerveau (0 à 100)
 
 
 class ShortcutChecker:
@@ -55,7 +56,7 @@ class ShortcutChecker:
             return StepCheck(False, result.matched, managing=True)
         if result.understood and result.intent not in _DIALOG:
             spec = self._dispatcher.intents[result.intent]
-            return StepCheck(True, result.matched, bool(spec.confirm))
+            return StepCheck(True, result.matched, bool(spec.confirm), score=result.score)
         return StepCheck(False, suggestion=result.suggestion)
 
     def conflict(self, phrase: str) -> str | None:

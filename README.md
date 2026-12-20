@@ -2,7 +2,7 @@
 
 Willow est un assistant pour Windows. Tu lui parles ou tu lui écris une commande, et il ouvre tes applis, trouve tes fichiers, pilote le PC, donne l'heure et te rappelle des choses. Tout reste sur ton PC.
 
-Version 1.5 : les commandes se disent à voix haute (après le raccourci) ou se tapent au clavier. Le mot d'éveil « Willow », pour parler sans toucher au clavier, viendra plus tard.
+Version 2.0 : les commandes se disent à voix haute (après le raccourci) ou se tapent au clavier, et tu peux créer tes propres raccourcis (« quand je dis mode jeu, ouvre Steam ») et des routines de plusieurs étapes. Le mot d'éveil « Willow », pour parler sans toucher au clavier, viendra plus tard.
 
 ## Lancer Willow
 
@@ -30,6 +30,7 @@ Quand une commande réussit, Willow ne dit rien et fait l'action. Il répond seu
 | Musique | « pause », « suivant », « précédent » |
 | Heure et minuteurs | « quelle heure est-il », « on est quel jour », « minuteur 10 minutes », « combien de temps il reste », « annule le minuteur » |
 | Rappels | « rappelle-moi d'appeler Léa à 18h », « rappelle-moi demain matin de payer le loyer », « mes rappels », « annule le rappel loyer » |
+| Raccourcis perso | « quand je dis mode jeu, ouvre Steam », « mes raccourcis », « supprime le raccourci mode jeu », « comment marchent les raccourcis » |
 | Willow | « qu'est-ce que tu sais faire ? », « Willow, pause », « Willow, éteins-toi », « ouvre les réglages », « laisse tomber » |
 
 Toutes les commandes marchent aussi en anglais : « open Spotify », « find my resume », « remind me to call mom at 6pm »…
@@ -38,6 +39,7 @@ Quelques détails :
 - **Confirmations** : Willow demande toujours avant d'éteindre, de redémarrer ou de verrouiller le PC. Tu réponds « oui », « non » ou « laisse tomber ». À la voix, il réécoute tout seul ta réponse et n'accepte qu'un « oui » net : au moindre doute, il redemande (deux fois au plus), puis laisse tomber sans rien faire.
 - **Plusieurs réponses possibles** : Willow affiche une liste. Tu choisis en cliquant ou en tapant « 2 », « le deuxième » ou le nom. Il retient ton choix pour la fois suivante.
 - **Fautes de frappe** : quand Willow n'est pas sûr, il demande « Tu voulais dire… ? ».
+- **Raccourcis perso** : une phrase à toi qui lance une commande (un alias), ou plusieurs commandes à la suite avec des attentes (une routine, par exemple « mode travail » : ouvre Word, attends 3 s, volume à 30, ouvre Discord). Les alias se créent à la parole (« quand je dis X, fais Y ») ou dans les réglages ; les routines, dans les réglages. Ta phrase passe avant les commandes de Willow. Une action risquée (éteindre le PC…) est confirmée une seule fois, avant la première étape. Si une étape échoue, la routine s'arrête et Willow dit laquelle (« étape 2 sur 4 »).
 - **Minuteurs et rappels** : une bulle Windows s'affiche quand c'est l'heure. Les minuteurs sont perdus si Willow s'arrête. Les rappels sont gardés : un rappel passé pendant que le PC était éteint s'affiche au démarrage suivant.
 
 ## Réglages
@@ -45,6 +47,7 @@ Quelques détails :
 Ouvre les réglages par le clic droit sur la feuille, ou tape « ouvre les réglages ».
 
 - **Voix** : modèles de la voix (téléchargement), mode d'écoute (raccourci ou texte seulement), sons d'écoute, micro et son test, réponses parlées, voix française (Siwis ou Tom), vitesse, et un bouton pour écouter un exemple.
+- **Raccourcis perso** : la liste de tes raccourcis, avec Ajouter, Modifier et Supprimer. Dans la fenêtre d'un raccourci : son nom, ses phrases (une par ligne) et ses étapes (commandes ou attentes, à remettre dans l'ordre avec les flèches). « Tester » montre ce que Willow comprend de chaque étape, sans rien lancer.
 - **Général** : langue, raccourci, démarrage avec Windows et bouton pour éteindre Willow. Le démarrage avec Windows peut être différé (30 s par défaut), immédiat ou désactivé.
 - **Personnalité** : ton sobre, majordome ou décontracté.
 - **Fichiers** : les dossiers interdits. Willow n'y cherche jamais et ne les note nulle part.
@@ -60,7 +63,7 @@ Ouvre les réglages par le clic droit sur la feuille, ou tape « ouvre les régl
   - `settings.json` pour les réglages ;
   - `willow.db` pour les rappels, l'historique et l'apprentissage ;
   - `logs\` pour les journaux d'erreurs.
-- Le journal ne contient jamais de nom de fichier, de chemin ni le texte de tes rappels.
+- Le journal ne contient jamais de nom de fichier, de chemin, ni le texte de tes rappels ou de tes raccourcis.
 
 ## En cas de souci
 
@@ -68,6 +71,7 @@ Ouvre les réglages par le clic droit sur la feuille, ou tape « ouvre les régl
 - **Une appli récemment installée n'est pas trouvée** : quand Willow ne trouve rien, il relit la liste des applis installées (au plus une fois toutes les 10 minutes). Réessaie un peu plus tard, ou relance Willow.
 - **Un fichier n'est pas trouvé** : Willow utilise l'index de recherche de Windows, qui couvre surtout tes dossiers perso. Pour chercher ailleurs, ajoute « partout » à ta commande.
 - **Willow ne m'entend pas** : vérifie le micro choisi dans Réglages → Voix, et fais « Tester » (la barre doit bouger quand tu parles). Si les modèles ne sont pas installés, le raccourci ouvre seulement la barre de texte.
+- **Un raccourci ne marche pas** : ouvre Réglages → Raccourcis perso, modifie-le et clique sur « Tester » : une étape marquée ✗ n'est pas comprise. Pendant une attente, Willow finit la routine avant de traiter une autre commande.
 - **Willow comprend mal** : parle normalement, après le petit son. Tu peux toujours taper la commande à la place.
 - **Signaler un problème** : Réglages → Aide → Signaler. Joins le fichier `willow.log` à l'e-mail.
 

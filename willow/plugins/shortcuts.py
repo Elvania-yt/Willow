@@ -51,26 +51,41 @@ _JOINERS = ("ça veut dire", "ca veut dire", "cela veut dire", "veut dire", "tu 
 _JOINER_WORDS = "|".join(re.escape(j) for j in _JOINERS)
 _JOINER_INSIDE = re.compile(rf"\s+(?:{_JOINER_WORDS})\s+", re.IGNORECASE)
 _JOINER_START = re.compile(rf"^(?:{_JOINER_WORDS})\s+", re.IGNORECASE)
-_PUNCT_SPLIT = re.compile(r"\s*(?:,|:|;|→|->|=>)\s*")
+# Coupures : virgule, deux-points, flèche… et un point suivi d'un espace (fin de
+# phrase ajoutée par Whisper), jamais celui d'un nombre (« 1.5 »).
+_PUNCT_SPLIT = re.compile(r"\s*(?:,|:|;|→|->|=>|(?<=\w)\.(?=\s))\s*")
+_INNER_PUNCT = re.compile(r"\s*(?:[,;:]|\.(?=\s|$))\s*")
 _QUOTES = "«»\"'“”‘’ "
 
 
-def split_alias(rest: str) -> tuple[str, str] | None:
-    """« mode jeu, ouvre Steam » → (« mode jeu », « ouvre Steam »), ou None.
+def alias_candidates(rest: str) -> list[tuple[str, str]]:
+    """Toutes les façons de couper « phrase, commande », dans l'ordre du texte.
 
-    D'abord la ponctuation (la transcription vocale met une virgule), sinon
-    le premier mot de liaison (« fais », « alors », « then »…)."""
+    « mode jeu, ouvre Steam » → [(« mode jeu », « ouvre Steam »)]. La
+    transcription vocale peut mettre une virgule ou un point au mauvais endroit
+    (« music, time. Open Spotify ») : le plugin garde la coupure dont la
+    commande est la mieux comprise. Ponctuation d'abord, puis mots de liaison
+    (« fais », « alors », « then »…), qui sont retirés."""
     rest = rest.strip().rstrip(".!?… ").strip()
-    parts = _PUNCT_SPLIT.split(rest, maxsplit=1)
-    if len(parts) != 2:
-        parts = _JOINER_INSIDE.split(rest, maxsplit=1)
-    if len(parts) != 2:
-        return None
-    phrase = parts[0].strip(_QUOTES)
-    command = _JOINER_START.sub("", parts[1].strip()).strip(_QUOTES)
-    if not phrase or not command:
-        return None
-    return phrase, command
+    found: list[tuple[str, str]] = []
+    cuts = [*_PUNCT_SPLIT.finditer(rest), *_JOINER_INSIDE.finditer(rest)]
+    for cut in cuts:
+        phrase = _clean_phrase(rest[:cut.start()])
+        command = _JOINER_START.sub("", rest[cut.end():].strip()).strip(_QUOTES)
+        if phrase and command and (phrase, command) not in found:
+            found.append((phrase, command))
+    return found
+
+
+def _clean_phrase(text: str) -> str:
+    """La phrase sans la ponctuation ajoutée par la transcription (« music, time » → « music time »)."""
+    return _INNER_PUNCT.sub(" ", text).strip().strip(_QUOTES).strip()
+
+
+def split_alias(rest: str) -> tuple[str, str] | None:
+    """La première coupure possible, ou None (sans cerveau sous la main)."""
+    candidates = alias_candidates(rest)
+    return candidates[0] if candidates else None
 
 
 class ShortcutsPlugin(Plugin):
@@ -131,10 +146,10 @@ class ShortcutsPlugin(Plugin):
             return answer(ctx.tr("shortcuts.help"))
         if intent != CREATE or self._checker is None:
             return error(ctx.tr("error.plugin"))
-        parts = split_alias(params.get("rest", ""))
-        if parts is None:
+        candidates = alias_candidates(params.get("rest", ""))
+        if not candidates:
             return answer(ctx.tr("shortcuts.create.howto"))
-        phrase, command = parts
+        phrase, command = self._best_cut(candidates)
         problem = self._problem(phrase, command, ctx)
         if problem:
             return error(problem)
@@ -142,6 +157,16 @@ class ShortcutsPlugin(Plugin):
         note = ctx.tr("shortcuts.create.conflict_note", phrase=phrase, builtin=builtin) if builtin else ""
         question = ctx.tr("shortcuts.create.confirm", phrase=phrase, command=command, note=note)
         return confirm(question, lambda: self._create(phrase, command, ctx))
+
+    def _best_cut(self, candidates: list[tuple[str, str]]) -> tuple[str, str]:
+        """La coupure dont la commande est la mieux comprise (la première à égalité)."""
+        best, best_score = candidates[0], -1.0
+        for phrase, command in candidates:
+            check = self._checker.step(command)
+            score = check.score if check.ok else -1.0
+            if score > best_score:
+                best, best_score = (phrase, command), score
+        return best
 
     def _problem(self, phrase: str, command: str, ctx: PluginContext) -> str | None:
         """Pourquoi ce raccourci ne peut pas être créé, ou None."""
@@ -242,7 +267,7 @@ class ShortcutsPlugin(Plugin):
             if not items:
                 return answer(ctx.tr("shortcuts.list.none"))
             return choices(ctx.tr("shortcuts.delete.which"),
-                           [Choice(self.describe(s, ctx), _DeleteChoice(self, s, ctx))
+                           [Choice(s.name, _DeleteChoice(self, s, ctx))
                             for s in items[:MAX_LISTED]])
         found = self.find(name, items)
         if not found:
@@ -250,8 +275,10 @@ class ShortcutsPlugin(Plugin):
         if len(found) == 1:
             return self._confirm_delete(found[0], ctx)
         return choices(ctx.tr("shortcuts.delete.which"),
-                       [Choice(self.describe(s, ctx), _DeleteChoice(self, s, ctx))
-                        for s in found])
+                       [Choice(s.name, _DeleteChoice(self, s, ctx)) for s in found])
+
+    # Les choix « lequel supprimer ? » portent le nom seul : on peut répondre
+    # « mode travail » à la voix. La confirmation qui suit décrit le raccourci.
 
     def _confirm_delete(self, shortcut, ctx: PluginContext) -> Response:
         question = ctx.tr("shortcuts.delete.confirm", what=self.describe(shortcut, ctx))
