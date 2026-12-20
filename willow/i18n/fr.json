@@ -363,7 +363,7 @@
   "shortcuts.editor.steps_bad": "Corrige les étapes marquées ✗ avant d'enregistrer.",
   "shortcuts.editor.conflict_title": "Phrase déjà connue de Willow",
   "shortcuts.editor.conflict": "Pour Willow, « {phrase} » veut déjà dire « {command} ». Ton raccourci passera avant. Enregistrer quand même ?",
-  "help.shortcuts": "créer tes propres raccourcis (« quand je dis mode jeu, ouvre Steam ») ; les routines se font dans les réglages",
+  "help.shortcuts": "tes propres raccourcis (« quand je dis mode jeu, ouvre Steam », « mes raccourcis », « supprime le raccourci mode jeu ») ; les routines se font dans les réglages",
   "shortcuts.create.howto": "Dis par exemple : « quand je dis mode jeu, ouvre Steam ». Pour une routine de plusieurs étapes, passe par les réglages, section Raccourcis perso.",
   "shortcuts.create.confirm": "Je crée ce raccourci : quand tu dis « {phrase} », je fais « {command} ». {note}Tu confirmes ?",
   "shortcuts.create.conflict_note": "Pour l'instant, « {phrase} » veut dire « {builtin} » : ton raccourci passera avant. ",
@@ -373,5 +373,18 @@
   "shortcuts.create.nested": "« {command} » est déjà un de tes raccourcis : un raccourci ne peut pas en lancer un autre.",
   "shortcuts.create.taken": "« {phrase} » lance déjà ton raccourci « {name} ». Modifie-le dans les réglages, section Raccourcis perso.",
   "shortcuts.create.full": "Tu as déjà {max} raccourcis, le maximum. Supprimes-en un dans les réglages.",
-  "shortcuts.create.invalid": "Je ne peux pas créer ce raccourci. {reason}"
+  "shortcuts.create.invalid": "Je ne peux pas créer ce raccourci. {reason}",
+  "shortcuts.help": "Un raccourci, c'est une phrase à toi qui lance une commande de Willow. Dis « quand je dis mode jeu, ouvre Steam », puis « mode jeu » quand tu veux. « Mes raccourcis » les liste, « supprime le raccourci mode jeu » en retire un. Pour une routine de plusieurs étapes (ouvrir plusieurs applis, attendre, régler le volume…), va dans les réglages, section Raccourcis perso.",
+  "shortcuts.list.none": "Tu n'as pas encore de raccourci. Dis par exemple « quand je dis mode jeu, ouvre Steam ».",
+  "shortcuts.list.intro": "Tes raccourcis ({count}) :",
+  "shortcuts.list.alias": "« {phrase} » → {command}",
+  "shortcuts.list.routine": "« {phrase} » → routine « {name} », {count} étapes",
+  "shortcuts.list.more": "… et {count} autres, à voir dans les réglages.",
+  "shortcuts.delete.unknown": "Je n'ai pas de raccourci « {name} ». Dis « mes raccourcis » pour les voir.",
+  "shortcuts.delete.which": "Lequel veux-tu supprimer ?",
+  "shortcuts.delete.confirm": "Je supprime ce raccourci : {what}. Tu confirmes ?",
+  "shortcuts.delete.done": "C'est supprimé : « {name} ».",
+  "shortcuts.delete.gone": "Ce raccourci a déjà été supprimé.",
+  "shortcuts.editor.step_managing": "✗ Une étape ne peut pas créer ni supprimer de raccourci.",
+  "shortcuts.create.managing": "Un raccourci ne peut pas créer ni supprimer de raccourci."
 }

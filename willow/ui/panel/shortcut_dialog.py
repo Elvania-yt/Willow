@@ -278,6 +278,8 @@ class ShortcutDialog(QDialog):
             all_ok = False
             if check.nested:
                 row.set_status(tr("shortcuts.editor.step_nested"))
+            elif check.managing:
+                row.set_status(tr("shortcuts.editor.step_managing"))
             elif check.suggestion:
                 row.set_status(tr("shortcuts.editor.step_suggest", suggestion=check.suggestion))
             else:

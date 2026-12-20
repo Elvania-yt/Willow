@@ -14,7 +14,19 @@ import re
 from typing import TYPE_CHECKING
 
 from willow.brain.normalize import normalize_text
-from willow.plugins.base import IntentSpec, Plugin, PluginContext, Response, answer, confirm, error
+from rapidfuzz import fuzz
+
+from willow.plugins.base import (
+    Choice,
+    IntentSpec,
+    Plugin,
+    PluginContext,
+    Response,
+    answer,
+    choices,
+    confirm,
+    error,
+)
 
 if TYPE_CHECKING:
     from willow.core.shortcut_check import ShortcutChecker
@@ -26,6 +38,12 @@ if TYPE_CHECKING:
 log = logging.getLogger("willow.plugins.shortcuts")
 
 CREATE = "shortcuts.create_alias"
+LIST = "shortcuts.list"
+DELETE = "shortcuts.delete"
+HELP = "shortcuts.help"
+
+MAX_LISTED = 10  # au-delà, « et N autres » : la liste est lue à voix haute
+MIN_NAME_SCORE = 80  # « supprime le raccourci mode cinema » retrouve « Mode cinéma »
 
 # Mots qui séparent la phrase de la commande, et qu'on retire (« fais », « then »).
 _JOINERS = ("ça veut dire", "ca veut dire", "cela veut dire", "veut dire", "tu fais", "fais",
@@ -66,6 +84,34 @@ class ShortcutsPlugin(Plugin):
             ("when i say {rest}", "if i say {rest}", "whenever i say {rest}",
              "create a shortcut {rest}", "add a shortcut {rest}"),
         ),
+        IntentSpec(
+            LIST,
+            ("mes raccourcis", "quels sont mes raccourcis", "liste mes raccourcis",
+             "montre mes raccourcis", "donne-moi mes raccourcis", "c'est quoi mes raccourcis",
+             "quels raccourcis j'ai"),
+            ("my shortcuts", "what are my shortcuts", "list my shortcuts", "show my shortcuts",
+             "which shortcuts do i have"),
+        ),
+        IntentSpec(
+            DELETE,
+            ("supprime le raccourci {name}", "supprime mon raccourci {name}",
+             "efface le raccourci {name}", "efface mon raccourci {name}",
+             "oublie le raccourci {name}", "retire le raccourci {name}",
+             "supprime un raccourci", "efface un raccourci", "supprime le raccourci",
+             "efface le raccourci"),
+            ("delete the shortcut {name}", "delete my shortcut {name}",
+             "remove the shortcut {name}", "remove my shortcut {name}",
+             "forget the shortcut {name}", "delete a shortcut", "remove a shortcut",
+             "delete the shortcut"),
+        ),
+        IntentSpec(
+            HELP,
+            ("comment marchent les raccourcis", "comment créer un raccourci",
+             "aide sur les raccourcis", "aide raccourcis", "c'est quoi un raccourci",
+             "comment faire un raccourci", "comment on fait un raccourci"),
+            ("how do shortcuts work", "how do i create a shortcut", "help with shortcuts",
+             "shortcuts help", "what is a shortcut"),
+        ),
     )
 
     def __init__(self):
@@ -77,6 +123,12 @@ class ShortcutsPlugin(Plugin):
         self._checker = ShortcutChecker(dispatcher)
 
     def execute(self, intent: str, params: dict[str, str], ctx: PluginContext) -> Response:
+        if intent == LIST:
+            return self._list(ctx)
+        if intent == DELETE:
+            return self._ask_delete(params.get("name", ""), ctx)
+        if intent == HELP:
+            return answer(ctx.tr("shortcuts.help"))
         if intent != CREATE or self._checker is None:
             return error(ctx.tr("error.plugin"))
         parts = split_alias(params.get("rest", ""))
@@ -112,6 +164,8 @@ class ShortcutsPlugin(Plugin):
         check = self._checker.step(command)
         if check.nested:
             return ctx.tr("shortcuts.create.nested", command=command)
+        if check.managing:
+            return ctx.tr("shortcuts.create.managing")
         if not check.ok:
             if check.suggestion:
                 return ctx.tr("shortcuts.create.suggest", command=command,
@@ -135,3 +189,92 @@ class ShortcutsPlugin(Plugin):
         book.save(ctx.settings, book.load(ctx.settings) + [self._make(phrase, command)])
         log.info("Raccourci perso créé à la demande")
         return answer(ctx.tr("shortcuts.create.done", phrase=phrase))
+
+    # --- Liste et suppression (V2 étape 6) ----------------------------------------
+
+    @staticmethod
+    def describe(shortcut, ctx: PluginContext) -> str:
+        """« mode cinéma » → ouvre Netflix, ou « mode travail » → routine « Mode travail », 4 étapes."""
+        phrase = shortcut.phrases[0]
+        if shortcut.is_routine:
+            return ctx.tr("shortcuts.list.routine", name=shortcut.name, phrase=phrase,
+                          count=len(shortcut.steps))
+        return ctx.tr("shortcuts.list.alias", name=shortcut.name, phrase=phrase,
+                      command=shortcut.steps[0].command)
+
+    def _list(self, ctx: PluginContext) -> Response:
+        from willow.core import shortcuts as book
+
+        items = book.load(ctx.settings)
+        if not items:
+            return answer(ctx.tr("shortcuts.list.none"))
+        lines = [ctx.tr("shortcuts.list.intro", count=len(items))]
+        lines += [f"• {self.describe(s, ctx)}" for s in items[:MAX_LISTED]]
+        if len(items) > MAX_LISTED:
+            lines.append(ctx.tr("shortcuts.list.more", count=len(items) - MAX_LISTED))
+        return answer("\n".join(lines))
+
+    @staticmethod
+    def find(name: str, items: list) -> list:
+        """Les raccourcis dont le nom ou une phrase ressemble le plus à « name »."""
+        wanted = normalize_text(name.strip(_QUOTES))
+        if not wanted:
+            return []
+        scored = []
+        for shortcut in items:
+            # Un bout de phrase compte aussi (« my game » → « start my game »),
+            # un peu moins qu'une phrase entière ; la suppression est confirmée.
+            score = max(max(fuzz.ratio(wanted, normalize_text(text)),
+                            0.9 * fuzz.token_set_ratio(wanted, normalize_text(text)))
+                        for text in (shortcut.name, *shortcut.phrases))
+            if score >= MIN_NAME_SCORE:
+                scored.append((score, shortcut))
+        if not scored:
+            return []
+        best = max(score for score, _ in scored)
+        return [s for score, s in scored if score == best]
+
+    def _ask_delete(self, name: str, ctx: PluginContext) -> Response:
+        from willow.core import shortcuts as book
+
+        items = book.load(ctx.settings)
+        if not name.strip(_QUOTES + ".!?"):
+            if not items:
+                return answer(ctx.tr("shortcuts.list.none"))
+            return choices(ctx.tr("shortcuts.delete.which"),
+                           [Choice(self.describe(s, ctx), _DeleteChoice(self, s, ctx))
+                            for s in items[:MAX_LISTED]])
+        found = self.find(name, items)
+        if not found:
+            return error(ctx.tr("shortcuts.delete.unknown", name=name.strip(_QUOTES)))
+        if len(found) == 1:
+            return self._confirm_delete(found[0], ctx)
+        return choices(ctx.tr("shortcuts.delete.which"),
+                       [Choice(self.describe(s, ctx), _DeleteChoice(self, s, ctx))
+                        for s in found])
+
+    def _confirm_delete(self, shortcut, ctx: PluginContext) -> Response:
+        question = ctx.tr("shortcuts.delete.confirm", what=self.describe(shortcut, ctx))
+        return confirm(question, lambda: self._delete(shortcut.id, ctx))
+
+    @staticmethod
+    def _delete(shortcut_id: str, ctx: PluginContext) -> Response:
+        from willow.core import shortcuts as book
+
+        items = book.load(ctx.settings)
+        target = next((s for s in items if s.id == shortcut_id), None)
+        if target is None:  # déjà supprimé entre-temps (panneau)
+            return answer(ctx.tr("shortcuts.delete.gone"))
+        book.save(ctx.settings, [s for s in items if s.id != shortcut_id])
+        log.info("Raccourci perso supprimé à la demande")
+        return answer(ctx.tr("shortcuts.delete.done", name=target.name))
+
+
+class _DeleteChoice:
+    """Choix « lequel supprimer ? » : mène à la confirmation."""
+
+    def __init__(self, plugin: ShortcutsPlugin, shortcut, ctx: PluginContext):
+        self._plugin, self._shortcut, self._ctx = plugin, shortcut, ctx
+
+    def __call__(self) -> Response:
+        return self._plugin._confirm_delete(self._shortcut, self._ctx)

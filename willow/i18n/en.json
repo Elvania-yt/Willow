@@ -363,7 +363,7 @@
   "shortcuts.editor.steps_bad": "Fix the steps marked ✗ before saving.",
   "shortcuts.editor.conflict_title": "Phrase Willow already knows",
   "shortcuts.editor.conflict": "To Willow, \"{phrase}\" already means \"{command}\". Your shortcut will take priority. Save anyway?",
-  "help.shortcuts": "create your own shortcuts (\"when I say game mode, open Steam\"); routines are made in the settings",
+  "help.shortcuts": "your own shortcuts (\"when I say game mode, open Steam\", \"my shortcuts\", \"delete the shortcut game mode\"); routines are made in the settings",
   "shortcuts.create.howto": "Say for example: \"when I say game mode, open Steam\". For a routine with several steps, use the settings, Custom shortcuts section.",
   "shortcuts.create.confirm": "I'll create this shortcut: when you say \"{phrase}\", I do \"{command}\". {note}Do you confirm?",
   "shortcuts.create.conflict_note": "Right now, \"{phrase}\" means \"{builtin}\": your shortcut will take priority. ",
@@ -373,5 +373,18 @@
   "shortcuts.create.nested": "\"{command}\" is already one of your shortcuts: a shortcut can't start another one.",
   "shortcuts.create.taken": "\"{phrase}\" already starts your shortcut \"{name}\". Change it in the settings, Custom shortcuts section.",
   "shortcuts.create.full": "You already have {max} shortcuts, the maximum. Delete one in the settings.",
-  "shortcuts.create.invalid": "I can't create this shortcut. {reason}"
+  "shortcuts.create.invalid": "I can't create this shortcut. {reason}",
+  "shortcuts.help": "A shortcut is your own phrase that runs a Willow command. Say \"when I say game mode, open Steam\", then \"game mode\" whenever you like. \"My shortcuts\" lists them, \"delete the shortcut game mode\" removes one. For a routine with several steps (open several apps, wait, set the volume…), go to the settings, Custom shortcuts section.",
+  "shortcuts.list.none": "You don't have any shortcuts yet. Say for example \"when I say game mode, open Steam\".",
+  "shortcuts.list.intro": "Your shortcuts ({count}):",
+  "shortcuts.list.alias": "\"{phrase}\" → {command}",
+  "shortcuts.list.routine": "\"{phrase}\" → routine \"{name}\", {count} steps",
+  "shortcuts.list.more": "… and {count} more, see the settings.",
+  "shortcuts.delete.unknown": "I don't have a shortcut called \"{name}\". Say \"my shortcuts\" to see them.",
+  "shortcuts.delete.which": "Which one do you want to delete?",
+  "shortcuts.delete.confirm": "I'll delete this shortcut: {what}. Do you confirm?",
+  "shortcuts.delete.done": "Deleted: \"{name}\".",
+  "shortcuts.delete.gone": "This shortcut was already deleted.",
+  "shortcuts.editor.step_managing": "✗ A step can't create or delete a shortcut.",
+  "shortcuts.create.managing": "A shortcut can't create or delete a shortcut."
 }

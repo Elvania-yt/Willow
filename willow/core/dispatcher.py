@@ -45,6 +45,10 @@ PENDING_TTL = 120.0  # secondes
 # traitées ici, car elles portent sur la question en cours.
 YES, NO, CANCEL = "assistant.yes", "assistant.no", "assistant.cancel"
 
+# Intentions interdites dans les étapes d'un raccourci : un raccourci ne crée ni
+# ne supprime de raccourci (la question arrêterait la routine en plein milieu).
+SHORTCUT_MANAGEMENT = frozenset({"shortcuts.create_alias", "shortcuts.delete"})
+
 
 @dataclass
 class _Pending:
@@ -173,7 +177,8 @@ class Dispatcher:
 
         Jamais un autre raccourci (pas de boucle), jamais oui / non."""
         result = self.brain.parse(command)
-        if not result.understood or result.intent in (YES, NO, CANCEL):
+        if (not result.understood or result.intent in (YES, NO, CANCEL)
+                or result.intent in SHORTCUT_MANAGEMENT):
             return None
         plugin, spec = self._intents[result.intent]
         return plugin, spec, result.params

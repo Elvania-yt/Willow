@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from willow.brain.normalize import normalize_text
-from willow.core.dispatcher import CANCEL, NO, YES, Dispatcher
+from willow.core.dispatcher import CANCEL, NO, SHORTCUT_MANAGEMENT, YES, Dispatcher
 
 _DIALOG = (YES, NO, CANCEL)
 
@@ -24,6 +24,7 @@ class StepCheck:
     understood_as: str | None = None  # la commande telle que Willow la comprend
     confirm: bool = False  # action à confirmer (éteindre le PC…)
     nested: bool = False  # c'est la phrase d'un raccourci perso : interdit
+    managing: bool = False  # crée ou supprime un raccourci : interdit dans une étape
     suggestion: str | None = None  # « tu voulais dire… » quand ce n'est pas sûr
 
 
@@ -50,6 +51,8 @@ class ShortcutChecker:
         if book is not None and book.match(command)[0] is not None:
             return StepCheck(False, nested=True)
         result = self._dispatcher.brain.parse(command)
+        if result.intent in SHORTCUT_MANAGEMENT:
+            return StepCheck(False, result.matched, managing=True)
         if result.understood and result.intent not in _DIALOG:
             spec = self._dispatcher.intents[result.intent]
             return StepCheck(True, result.matched, bool(spec.confirm))
