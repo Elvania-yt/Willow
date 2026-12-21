@@ -386,5 +386,21 @@
   "shortcuts.delete.done": "C'est supprimé : « {name} ».",
   "shortcuts.delete.gone": "Ce raccourci a déjà été supprimé.",
   "shortcuts.editor.step_managing": "✗ Une étape ne peut pas créer ni supprimer de raccourci.",
-  "shortcuts.create.managing": "Un raccourci ne peut pas créer ni supprimer de raccourci."
+  "shortcuts.create.managing": "Un raccourci ne peut pas créer ni supprimer de raccourci.",
+  "install.title": "Installation de Willow",
+  "install.closing": "Fermeture de Willow, le temps de l'installer…",
+  "install.close_first": "Willow est ouvert. Quitte-le (clic droit sur la feuille près de l'horloge → Quitter), puis clique sur Réessayer.",
+  "install.copying": "Installation de Willow {version}…",
+  "install.done": "Willow {version} est installé. Tu le retrouves dans le menu Démarrer.",
+  "install.error.bundle": "Ce dossier ne contient pas un Willow complet. Télécharge-le de nouveau.",
+  "install.error.copy": "L'installation n'a pas pu copier les fichiers. Vérifie la place libre sur le disque, puis réessaie.",
+  "install.error.not_bundle": "L'installation se lance depuis le dossier téléchargé de Willow, pas depuis le projet.",
+  "install.retry": "Réessayer",
+  "install.close": "Fermer",
+  "install.shortcut_desc": "Ton assistant Windows",
+  "uninstall.title": "Désinstaller Willow",
+  "uninstall.confirm": "Willow sera retiré du menu Démarrer et ne se lancera plus avec Windows.",
+  "uninstall.delete_data": "Supprimer aussi mes données (réglages, historique, rappels, voix)",
+  "uninstall.button": "Désinstaller",
+  "uninstall.done": "Willow est désinstallé. Merci de l'avoir utilisé !"
 }

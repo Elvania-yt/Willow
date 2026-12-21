@@ -29,8 +29,13 @@ LAUNCHER = PROJECT_ROOT / "Willow.pyw"
 
 def launch_command() -> str:
     """Commande inscrite dans le registre."""
-    if getattr(sys, "frozen", False):  # version installée (PyInstaller, V3)
-        return f'"{sys.executable}" {FLAG}'
+    from willow.core.install import Layout, bundle_dir
+
+    bundle = bundle_dir()
+    if bundle is not None:  # paquet V3 : jamais le chemin d'une version précise
+        layout = Layout.default()
+        pythonw = layout.pythonw if layout.contains(bundle) else bundle / "python" / "pythonw.exe"
+        return f'"{pythonw}" -m willow {FLAG}'
     python = Path(sys.executable)
     pythonw = python.with_name("pythonw.exe")  # sans fenêtre de console
     return f'"{pythonw if pythonw.exists() else python}" "{LAUNCHER}" {FLAG}'
@@ -91,6 +96,12 @@ def apply(mode: str) -> bool:
     _write_registry(wanted)
     log.info("Démarrage avec Windows activé (%s)", mode)
     return True
+
+
+def remove() -> None:
+    """Désinstallation : plus de démarrage avec Windows."""
+    if not is_test_instance():
+        _delete_registry()
 
 
 def is_autostart(argv: list[str]) -> bool:

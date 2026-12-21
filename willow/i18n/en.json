@@ -386,5 +386,21 @@
   "shortcuts.delete.done": "Deleted: \"{name}\".",
   "shortcuts.delete.gone": "This shortcut was already deleted.",
   "shortcuts.editor.step_managing": "✗ A step can't create or delete a shortcut.",
-  "shortcuts.create.managing": "A shortcut can't create or delete a shortcut."
+  "shortcuts.create.managing": "A shortcut can't create or delete a shortcut.",
+  "install.title": "Installing Willow",
+  "install.closing": "Closing Willow while it installs…",
+  "install.close_first": "Willow is open. Quit it (right-click the leaf next to the clock → Quit), then click Try again.",
+  "install.copying": "Installing Willow {version}…",
+  "install.done": "Willow {version} is installed. You'll find it in the Start menu.",
+  "install.error.bundle": "This folder doesn't contain a complete Willow. Download it again.",
+  "install.error.copy": "The installation couldn't copy the files. Check the free disk space, then try again.",
+  "install.error.not_bundle": "The installation runs from Willow's downloaded folder, not from the project.",
+  "install.retry": "Try again",
+  "install.close": "Close",
+  "install.shortcut_desc": "Your Windows assistant",
+  "uninstall.title": "Uninstall Willow",
+  "uninstall.confirm": "Willow will be removed from the Start menu and will no longer start with Windows.",
+  "uninstall.delete_data": "Also delete my data (settings, history, reminders, voice)",
+  "uninstall.button": "Uninstall",
+  "uninstall.done": "Willow is uninstalled. Thanks for using it!"
 }

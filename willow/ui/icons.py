@@ -42,3 +42,32 @@ def app_icon(paused: bool = False) -> QIcon:
     for size in SIZES:
         icon.addPixmap(_draw(size, color))
     return icon
+
+
+ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
+
+
+def ico_bytes() -> bytes:
+    """L'icône au format .ico (images PNG), pour le menu Démarrer et
+    « Applications installées » (V3). Demande une QGuiApplication."""
+    import struct
+
+    from PySide6.QtCore import QBuffer, QByteArray, QIODevice
+
+    images = []
+    for size in ICO_SIZES:
+        data = QByteArray()
+        buffer = QBuffer(data)
+        buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+        _draw(size, ACTIVE_COLOR).save(buffer, "PNG")
+        buffer.close()
+        images.append((size, bytes(data.data())))
+    header = struct.pack("<HHH", 0, 1, len(images))
+    offset = 6 + 16 * len(images)
+    entries, payload = b"", b""
+    for size, png in images:
+        side = 0 if size >= 256 else size  # 0 veut dire 256 dans le format .ico
+        entries += struct.pack("<BBBBHHII", side, side, 0, 0, 1, 32, len(png), offset)
+        payload += png
+        offset += len(png)
+    return header + entries + payload

@@ -31,6 +31,12 @@ import build  # noqa: E402
     ("PySide6/plugins/imageformats/qpdf.dll", False),
     ("PySide6/plugins/platforminputcontexts/qtvirtualkeyboardplugin.dll", False),
     ("PySide6/plugins/qmltooling/x.dll", False),
+    ("onnxruntime/tools/ort_format_model/x.py", False),
+    ("onnxruntime/capi/onnxruntime_pybind11_state.pyd", True),
+    ("numpy/_core/tests/test_x.py", False),
+    ("numpy/testing/__init__.py", True),
+    ("win32comext/axscript/test/leakTest.py", False),
+    ("comtypes/test/test_x.py", False),
 ])
 def test_keep_file(rel, kept):
     assert build.keep_file(rel) is kept

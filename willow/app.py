@@ -182,6 +182,7 @@ class WillowApp:
         # Relancer Willow alors qu'il tourne déjà ouvre la barre de texte.
         self.server = ActivationServer(name)
         self.server.activated.connect(self.bar.open)
+        self.server.quit_requested.connect(self.quit)
 
     def _show_notification(self, text: str) -> None:
         self.tray.show_message(text)

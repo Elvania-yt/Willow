@@ -11,6 +11,14 @@ def main() -> int:
     setup_logging()
     log = logging.getLogger("willow")
     log.info("Démarrage de Willow %s", __version__)
+    if "--install" in sys.argv or "--uninstall" in sys.argv:
+        try:
+            from willow.ui import installer
+
+            return installer.run(sys.argv)
+        except Exception:
+            log.exception("Erreur de l'installation")
+            return 1
     try:
         from willow.app import WillowApp
 

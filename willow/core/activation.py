@@ -14,6 +14,7 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 log = logging.getLogger("willow.activation")
 
 MESSAGE = b"activate\n"
+QUIT = b"quit\n"  # installation, mise à jour ou désinstallation : Willow doit se fermer
 ASFW_ANY = -1
 
 
@@ -21,6 +22,7 @@ class ActivationServer(QObject):
     """Écoute les demandes d'activation venant d'une nouvelle instance."""
 
     activated = Signal()
+    quit_requested = Signal()
 
     def __init__(self, name: str, parent: QObject | None = None):
         super().__init__(parent)
@@ -48,15 +50,19 @@ class ActivationServer(QObject):
             self._read(socket)
 
     def _read(self, socket: QLocalSocket) -> None:
-        if MESSAGE.strip() in bytes(socket.readAll().data()):
+        lines = bytes(socket.readAll().data()).split()
+        if QUIT.strip() in lines:
+            self.quit_requested.emit()
+        elif MESSAGE.strip() in lines:
             self.activated.emit()
 
     def close(self) -> None:
         self._server.close()
 
 
-def notify_running_instance(name: str, timeout_ms: int = 1000) -> bool:
-    """Demande à l'instance déjà lancée de se montrer. True si elle a reçu le message."""
+def notify_running_instance(name: str, timeout_ms: int = 1000, message: bytes = MESSAGE) -> bool:
+    """Demande à l'instance déjà lancée de se montrer (ou de se fermer, avec QUIT).
+    True si elle a reçu le message."""
     # Windows ne laisse prendre le premier plan qu'au programme que l'utilisateur
     # vient d'utiliser : c'est nous (il vient de lancer Willow). On cède ce droit
     # à l'instance déjà lancée, sinon sa barre s'ouvre sans recevoir le clavier.
@@ -68,7 +74,7 @@ def notify_running_instance(name: str, timeout_ms: int = 1000) -> bool:
     socket.connectToServer(name)
     if not socket.waitForConnected(timeout_ms):
         return False
-    socket.write(MESSAGE)
+    socket.write(message)
     ok = socket.waitForBytesWritten(timeout_ms)
     socket.disconnectFromServer()
     return ok

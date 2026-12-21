@@ -61,6 +61,15 @@ QT_SKIP_PLUGINS = {"qmltooling", "designer", "sqldrivers", "tls", "networkinform
                    "platforminputcontexts", "vectorimageformats"}  # Qt Quick : absent
 QT_SKIP_PLUGIN_FILES = {"qpdf.dll"}  # demande Qt Pdf : absent
 
+# Jamais utilisé par Willow, et aux chemins très longs (limite Windows de 260
+# caractères : le paquet s'installe sous %LOCALAPPDATA%\Programs\Willow\versions\…).
+SKIP_PREFIXES = ("onnxruntime/tools/", "onnxruntime/transformers/", "onnxruntime/quantization/",
+                 "win32/Demos/", "pythonwin/pywin/Demos/", "win32comext/axscript/Demos/")
+# Dossiers de tests des bibliothèques (jamais importés par Willow).
+TEST_DIR_PACKAGES = {"numpy", "onnxruntime", "win32", "win32com", "win32comext", "pythonwin",
+                     "comtypes", "rapidfuzz", "psutil", "pycparser", "cffi"}
+MAX_RELATIVE_PATH = 120  # caractères, à l'intérieur du paquet
+
 
 def norm(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
@@ -132,7 +141,9 @@ def runtime_dists() -> dict[str, md.Distribution]:
 def keep_file(rel: str) -> bool:
     """Faut-il copier ce fichier (chemin relatif à site-packages) ?"""
     parts = rel.split("/")
-    if rel.startswith("../") or "__pycache__" in parts:
+    if rel.startswith("../") or "__pycache__" in parts or rel.startswith(SKIP_PREFIXES):
+        return False
+    if parts[0] in TEST_DIR_PACKAGES and ({"tests", "test"} & set(parts[1:-1])):
         return False
     if parts[0] != "PySide6" or len(parts) == 1:
         return True
@@ -201,6 +212,10 @@ def build(out: Path | None = None) -> Path:
     subprocess.run([str(python_dir / "python.exe"), "-W", "ignore", "-m", "compileall", "-q",
                     "-j", "0",
                     str(app_dir), str(python_dir / "Lib" / "site-packages")], check=False)
+
+    longest = max((str(p.relative_to(out)) for p in out.rglob("*")), key=len)
+    if len(longest) > MAX_RELATIVE_PATH:
+        sys.exit(f"Chemin trop long dans le paquet ({len(longest)} caractères) : {longest}")
 
     manifest = {"name": "Willow", "version": __version__, "python": version}
     (out / "willow.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")

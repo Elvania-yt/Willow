@@ -64,6 +64,13 @@ def never_launch_anything(monkeypatch):
     for name in system_control.REAL_ACTIONS:
         monkeypatch.setattr(system_control, name, forbidden)
 
+    # Installation (V3) : jamais de vrai raccourci, registre, lancement ni effacement.
+    from willow.core.install import System
+
+    for name in ("create_shortcut", "write_uninstall_entry", "delete_uninstall_entry",
+                 "launch", "delete_later"):
+        monkeypatch.setattr(System, name, forbidden)
+
     # Pas de bip pendant les tests (l'utilisateur peut être en jeu).
     import winsound
 
