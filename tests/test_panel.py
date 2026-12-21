@@ -116,3 +116,7 @@ def test_report_mailto_is_prefilled():
     assert "Décris le problème" in decoded
     assert f"Willow {__version__}" in decoded
     assert "\n" not in url and " " not in url  # tout est encodé
+
+
+def test_report_goes_to_the_creator():
+    assert report_mailto("Sujet", "Texte").startswith("mailto:elvaniia.yt%40gmail.com?")
