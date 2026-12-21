@@ -84,4 +84,5 @@ Ouvre les réglages par le clic droit sur la feuille, ou tape « ouvre les régl
 - Tests : `.venv\Scripts\python.exe -m pytest`.
 - Paquet : `.venv\Scripts\python.exe tools\build.py` (dossier `build\Willow-<version>`), puis `tools\verify_bundle.py` pour lancer tous les tests avec le Python du paquet.
 - Version à publier : `.venv\Scripts\python.exe tools\release.py --repo pseudo/Willow` (zip, empreinte et `install.ps1` dans `dist\`).
+- Publication : `$env:GITHUB_TOKEN = "..."` puis `.venv\Scripts\python.exe tools\publish.py`. Le script vérifie que tout concorde (empreinte, dépôt connu du paquet, commit déjà poussé, version absente), affiche un résumé et attend « oui ». La version reste en brouillon jusqu'à ce que tous les fichiers soient envoyés.
 - Les règles du projet sont dans `CLAUDE.md`, et le cahier des charges dans `docs\cahier-des-charges.md`.
