@@ -119,4 +119,4 @@ def test_report_mailto_is_prefilled():
 
 
 def test_report_goes_to_the_creator():
-    assert report_mailto("Sujet", "Texte").startswith("mailto:elvaniia.yt%40gmail.com?")
+    assert report_mailto("Sujet", "Texte").startswith("mailto:elvanya.yt%40gmail.com?")
