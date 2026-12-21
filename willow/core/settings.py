@@ -92,6 +92,9 @@ SCHEMA: tuple[Setting, ...] = (
     Setting("voice.speed", 100, synced=True, minimum=50, maximum=200),
     # Raccourcis perso (V2) : alias et routines, voir core/shortcuts.py.
     Setting("shortcuts.items", [], synced=True, items_are_objects=True),
+    # Mises à jour (V3) : seul accès réseau automatique de Willow.
+    Setting("updates.check", True, synced=False),
+    Setting("updates.last_check", 0, synced=False, minimum=0),
 )
 
 _BY_KEY: dict[str, Setting] = {s.key: s for s in SCHEMA}

@@ -15,13 +15,23 @@ import threading
 import time
 from typing import Callable
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QTimer, Signal
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QVBoxLayout
 
 from willow.core import autostart
 from willow.core.activation import QUIT, notify_running_instance
 from willow.core.i18n import Translator
-from willow.core.install import InstallError, Layout, System, install, launch_args, read_manifest, uninstall
+from willow.core.install import (
+    InstallError,
+    Layout,
+    System,
+    install,
+    launch_args,
+    read_manifest,
+    roll_back,
+    started_fine,
+    uninstall,
+)
 from willow.core.paths import data_dir
 from willow.core.single_instance import SingleInstance, instance_name
 from willow.ui.fluent import (
@@ -37,6 +47,8 @@ from willow.ui.icons import app_icon, ico_bytes
 log = logging.getLogger("willow.installer")
 
 CLOSE_TIMEOUT = 10.0  # secondes pour qu'un Willow ouvert se ferme
+HEALTH_WAIT = 8.0  # secondes : une nouvelle version qui plante avant revient à l'ancienne
+AUTO_CLOSE_MS = 3000  # fenêtre de mise à jour : se ferme seule quand tout va bien
 
 
 def willow_is_running() -> bool:
@@ -106,14 +118,15 @@ class _Window(QDialog):
 class InstallWindow(_Window):
     """Installe le paquet d'où vient ce programme, puis lance Willow installé."""
 
-    _finished = Signal(str, str)  # (version installée ou "", clé d'erreur ou "")
+    _finished = Signal(str, str, str)  # (version en service, clé d'erreur, version précédente)
 
     def __init__(self, translator: Translator, bundle, layout: Layout, system: System,
                  launch: bool = True, close_running: Callable[[], bool] = close_running_willow,
-                 parent=None):
-        super().__init__(translator, "install.title", parent)
+                 update: bool = False, health_wait: float = HEALTH_WAIT, parent=None):
+        super().__init__(translator, "updates.title" if update else "install.title", parent)
         self._bundle, self._layout, self._system = bundle, layout, system
         self._launch, self._close_running = launch, close_running
+        self._update, self._health_wait = update, health_wait
         self.version = ""
         self.error = ""
         self.retry_button = self._button("install.retry", self.start)
@@ -136,29 +149,47 @@ class InstallWindow(_Window):
             self.set_idle(self._tr.tr("install.close_first"))
             self.retry_button.show()
             return
-        self.set_busy(self._tr.tr("install.copying", version=version))
+        key = "updates.installing" if self._update else "install.copying"
+        self.set_busy(self._tr.tr(key, version=version))
         icon = ico_bytes()  # dans le fil de l'interface (dessin Qt)
         description = self._tr.tr("install.shortcut_desc")
-        threading.Thread(target=self._work, args=(icon, description), daemon=True).start()
+        previous = self._layout.current.resolve() if self._layout.is_installed() else None
+        threading.Thread(target=self._work, args=(icon, description, previous),
+                         daemon=True).start()
 
-    def _work(self, icon: bytes, description: str) -> None:
+    def _work(self, icon: bytes, description: str, previous) -> None:
         try:
             target = install(self._bundle, self._layout, self._system, icon, description)
-            self._finished.emit(read_manifest(target)["version"], "")
+            version = read_manifest(target)["version"]
         except InstallError as problem:
-            self._finished.emit("", str(problem))
+            return self._finished.emit("", str(problem), "")
         except Exception:
             log.exception("Installation impossible")
-            self._finished.emit("", "install.error.copy")
+            return self._finished.emit("", "install.error.copy", "")
+        if not self._launch:
+            return self._finished.emit(version, "", "")
+        process = self._system.launch(launch_args(self._layout.pythonw), self._layout.current)
+        if (self._update and previous is not None and previous != target.resolve()
+                and not started_fine(process, self._health_wait)):
+            old = roll_back(previous, self._layout, self._system, description)
+            self._system.launch(launch_args(self._layout.pythonw), self._layout.current)
+            return self._finished.emit(old, "updates.rolled_back", version)
+        self._finished.emit(version, "", "")
 
-    def _on_finished(self, version: str, error_key: str) -> None:
+    def _on_finished(self, version: str, error_key: str, other: str) -> None:
+        if error_key == "updates.rolled_back":
+            self.version, self.error = version, error_key
+            self.set_idle(self._tr.tr(error_key, version=other, previous=version))
+            self.close_button.show()
+            return
         if error_key:
             return self._fail(error_key)
         self.version = version
-        self.set_idle(self._tr.tr("install.done", version=version))
+        key = "updates.done" if self._update else "install.done"
+        self.set_idle(self._tr.tr(key, version=version))
         self.close_button.show()
-        if self._launch:
-            self._system.launch(launch_args(self._layout.pythonw), self._layout.current)
+        if self._update:
+            QTimer.singleShot(AUTO_CLOSE_MS, self.accept)
 
     def _fail(self, key: str) -> None:
         self.error = key
@@ -230,7 +261,7 @@ def run(argv: list[str]) -> int:
         window.show()
     else:
         window = InstallWindow(translator, bundle_dir(), layout, system,
-                               launch="--no-launch" not in argv)
+                               launch="--no-launch" not in argv, update="--update" in argv)
         window.show()
         window.start()
     window.exec()

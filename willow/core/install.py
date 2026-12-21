@@ -164,9 +164,10 @@ class System:
         except FileNotFoundError:
             pass
 
-    def launch(self, args: list[str], cwd: Path) -> None:
+    def launch(self, args: list[str], cwd: Path):
+        """Lance Willow installé ; renvoie le processus (pour vérifier qu'il tient)."""
         flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
-        subprocess.Popen(args, cwd=str(cwd), creationflags=flags, close_fds=True)
+        return subprocess.Popen(args, cwd=str(cwd), creationflags=flags, close_fds=True)
 
     def delete_later(self, folder: Path) -> None:
         """Efface un dossier quelques secondes après la fin de ce programme
@@ -243,6 +244,26 @@ def prune(layout: Layout, keep: Path) -> None:
     others.sort(key=lambda p: p.stat().st_mtime, reverse=True)
     for old in others[KEEP_VERSIONS - 1:]:
         shutil.rmtree(old, ignore_errors=True)
+
+
+def started_fine(process, wait: float, sleep=time.sleep) -> bool:
+    """Faux si Willow s'est arrêté en erreur dans les premières secondes."""
+    deadline = time.monotonic() + wait
+    while time.monotonic() < deadline:
+        code = process.poll()
+        if code is not None:
+            return code == 0
+        sleep(0.2)
+    return True
+
+
+def roll_back(previous: Path, layout: Layout, system: System, description: str) -> str:
+    """Remet en service la version précédente. Renvoie son numéro."""
+    switch_to(previous, layout, system)
+    version = read_manifest(previous)["version"]
+    register(layout, system, version, description, _folder_size_kb(previous))
+    log.warning("Mise à jour annulée : retour à la version %s", version)
+    return version
 
 
 # --- Désinstallation ----------------------------------------------------------------

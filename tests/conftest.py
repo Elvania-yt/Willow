@@ -71,6 +71,12 @@ def never_launch_anything(monkeypatch):
                  "launch", "delete_later"):
         monkeypatch.setattr(System, name, forbidden)
 
+    # Mises à jour : jamais de vraie requête à GitHub.
+    from willow.core import updates
+
+    monkeypatch.setattr(updates, "_open", forbidden)
+    monkeypatch.setattr(updates, "fetch_text", forbidden)
+
     # Pas de bip pendant les tests (l'utilisateur peut être en jeu).
     import winsound
 

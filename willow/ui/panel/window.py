@@ -26,6 +26,7 @@ from willow.ui.icons import app_icon
 from willow.ui.panel.cards import ButtonCard, ComboCard, SettingsPage, SwitchCard
 from willow.ui.panel.hotkey_dialog import HotkeyDialog
 from willow.ui.panel.shortcuts_page import ShortcutsPage
+from willow.ui.panel.update_card import UpdateCard
 from willow.ui.panel.voice_page import VoicePage
 
 log = logging.getLogger("willow.panel")
@@ -40,7 +41,7 @@ class SettingsWindow(FluentWindow):
                  pick_folder: Callable[[], str | None] | None = None,
                  ask_yes_no: Callable[[str, str], bool] | None = None,
                  voice=None, voice_page_options: dict | None = None, downloader=None,
-                 shortcut_checker=None, shortcut_editor=None):
+                 shortcut_checker=None, shortcut_editor=None, updater=None):
         super().__init__()
         self._settings = settings
         self._tr = translator
@@ -48,6 +49,7 @@ class SettingsWindow(FluentWindow):
         self._clear_history = clear_history or (lambda: None)
         self._pick_folder = pick_folder or self._choose_folder
         self._ask_yes_no = ask_yes_no or self._message_box
+        self._updater = updater
 
         self.setWindowTitle(translator.tr("panel.title"))
         self.setWindowIcon(app_icon())
@@ -199,6 +201,14 @@ class SettingsWindow(FluentWindow):
             tr("panel.version.copy"), self._copy_version,
         )
         page.add_group(tr("panel.help"), [self.version_card, self.report_card, self.logs_card])
+        self.update_card = UpdateCard(self._tr, self._updater)
+        self.update_auto_card = SwitchCard(
+            FluentIcon.SYNC, tr("panel.updates.auto"), tr("panel.updates.auto.desc"),
+            bool(self._settings.get("updates.check")),
+            lambda value: self._settings.set("updates.check", value),
+            tr("panel.on"), tr("panel.off"),
+        )
+        page.add_group(tr("panel.updates"), [self.update_card, self.update_auto_card])
         return page
 
     # --- Actions ----------------------------------------------------------------

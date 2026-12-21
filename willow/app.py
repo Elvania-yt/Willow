@@ -30,6 +30,7 @@ from willow.ui.fluent import Theme, setTheme
 from willow.ui.icons import app_icon
 from willow.ui.panel.window import SettingsWindow
 from willow.ui.tray import TrayIcon
+from willow.ui.updater import UpdateService
 from willow.ui.voice_tools import ModelDownloader
 from willow.voice.controller import VoiceController, VoiceState, create_controller
 from willow.voice.dialog import DialogReplies, Reply
@@ -57,6 +58,8 @@ class Notifier(QObject):
         log.info("Notification envoyée")
         self.message.emit(text)
 
+
+UPDATE_CHECK_DELAY_MS = 60_000  # vérification des mises à jour, une minute après le démarrage
 
 class WillowApp:
     # Remplaçable dans les tests (contrôleur sans micro ni haut-parleurs).
@@ -161,6 +164,10 @@ class WillowApp:
         if self.voice_enabled():
             self.voice.warm_up()
         # Un seul téléchargeur : lancé dans l'assistant, il se suit dans le panneau.
+        self.updater = UpdateService(self.settings, parent=self.qt_app)
+        self.updater.found.connect(self._on_update_found)
+        # Peu après le démarrage, jamais pendant : Windows et Willow s'installent d'abord.
+        QTimer.singleShot(UPDATE_CHECK_DELAY_MS, self.updater.auto_check)
         self.downloader = ModelDownloader(parent=self.qt_app)
         self.downloader.finished.connect(self._on_models_downloaded)
 
@@ -184,6 +191,9 @@ class WillowApp:
         self.server.activated.connect(self.bar.open)
         self.server.quit_requested.connect(self.quit)
 
+    def _on_update_found(self, version: str) -> None:
+        self._show_notification(self.translator.tr("updates.found", version=version))
+
     def _show_notification(self, text: str) -> None:
         self.tray.show_message(text)
         try:
@@ -198,6 +208,7 @@ class WillowApp:
 
     def shutdown(self) -> None:
         self.downloader.cancel()  # le fichier .part est jeté, le prochain essai repart de zéro
+        self.updater.cancel()
         self.voice.shutdown()
         self.runner.wait(2000)
         for plugin in self.dispatcher.ctx.plugins:
@@ -468,6 +479,7 @@ class WillowApp:
                                         lambda: self.hotkey.current,
                                         clear_history=self.clear_history,
                                         voice=self.voice, downloader=self.downloader,
+                                        updater=self.updater,
                                         shortcut_checker=ShortcutChecker(self.dispatcher))
             self.panel.quit_requested.connect(lambda: self.quit())
         if page:
