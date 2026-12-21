@@ -141,6 +141,15 @@ def test_running_from_project_is_not_a_bundle():
     assert install.bundle_dir() is None
 
 
+def test_bundle_is_recognized_from_its_own_code(tmp_path):
+    bundle = make_bundle(tmp_path, "3.0.0")
+    module = bundle / "app" / "willow" / "core" / "install.py"
+    module.parent.mkdir(parents=True)
+    module.write_text("")
+    assert install.bundle_dir(str(module)) == bundle.resolve()
+    assert install.bundle_dir(str(tmp_path / "x" / "app" / "willow" / "core" / "install.py")) is None
+
+
 def test_autostart_uses_stable_path_when_installed(tmp_path, layout, system, monkeypatch):
     target = do_install(tmp_path, layout, system, "3.0.0")
     monkeypatch.setattr(install, "bundle_dir", lambda: target)

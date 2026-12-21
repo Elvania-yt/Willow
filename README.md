@@ -4,7 +4,11 @@ Willow est un assistant pour Windows. Tu lui parles ou tu lui écris une command
 
 Version 2.0 : les commandes se disent à voix haute (après le raccourci) ou se tapent au clavier, et tu peux créer tes propres raccourcis (« quand je dis mode jeu, ouvre Steam ») et des routines de plusieurs étapes. Le mot d'éveil « Willow », pour parler sans toucher au clavier, viendra plus tard.
 
-## Lancer Willow
+## Installer Willow
+
+Pour installer Willow sur un PC (le tien ou celui d'un proche), suis le guide [docs/installation.md](docs/installation.md) : une ligne à coller dans PowerShell, ou un zip à débloquer puis extraire.
+
+## Lancer Willow (version de développement)
 
 - Double-clic sur **`Willow.pyw`**, dans `C:\Projets\Willow`. Aucune fenêtre noire ne s'ouvre.
 - Ou bien, dans PowerShell, depuis `C:\Projets\Willow` : `.venv\Scripts\python.exe -m willow`.
@@ -78,4 +82,6 @@ Ouvre les réglages par le clic droit sur la feuille, ou tape « ouvre les régl
 ## Pour le développement
 
 - Tests : `.venv\Scripts\python.exe -m pytest`.
+- Paquet : `.venv\Scripts\python.exe tools\build.py` (dossier `build\Willow-<version>`), puis `tools\verify_bundle.py` pour lancer tous les tests avec le Python du paquet.
+- Version à publier : `.venv\Scripts\python.exe tools\release.py --repo pseudo/Willow` (zip, empreinte et `install.ps1` dans `dist\`).
 - Les règles du projet sont dans `CLAUDE.md`, et le cahier des charges dans `docs\cahier-des-charges.md`.

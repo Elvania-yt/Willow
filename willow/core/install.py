@@ -39,9 +39,10 @@ class InstallError(Exception):
 # --- Paquet -------------------------------------------------------------------------
 
 
-def bundle_dir() -> Path | None:
+def bundle_dir(module_file: str = __file__) -> Path | None:
     """Le paquet dont vient le code en cours d'exécution, ou None (développement)."""
-    here = Path(__file__).resolve().parents[2]  # app\willow\core\install.py → paquet
+    # <paquet>\app\willow\core\install.py : le paquet est 4 niveaux au-dessus.
+    here = Path(module_file).resolve().parents[3]
     if (here / MANIFEST).is_file() and (here / "python" / "pythonw.exe").is_file():
         return here
     return None
