@@ -167,9 +167,17 @@ class GitHub:
                 raw = response.read()
                 return response.status, json.loads(raw) if raw else None
         except urllib.error.HTTPError as error:
-            if error.code in (401, 403):
-                raise PublishError("GitHub refuse le jeton : vérifie qu'il est valide et qu'il a "
-                                   "« Contents : Read and write » sur ce dépôt.") from None
+            if error.code == 401:
+                raise PublishError("GitHub ne reconnaît pas le jeton (401) : il est mal collé, "
+                                   "expiré ou supprimé.") from None
+            if error.code == 403:
+                try:
+                    detail = str(json.loads(error.read() or b"{}").get("message", ""))[:200]
+                except ValueError:
+                    detail = ""
+                raise PublishError("GitHub refuse l'accès (403) : le jeton doit viser le dépôt "
+                                   "Willow avec « Contents : Read and write »."
+                                   + (f" Réponse de GitHub : {detail}" if detail else "")) from None
             return error.code, None
         except urllib.error.URLError:
             raise PublishError("GitHub est injoignable : vérifie la connexion.") from None

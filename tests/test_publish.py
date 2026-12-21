@@ -163,7 +163,7 @@ def test_bad_token_is_explained_without_showing_it(dist):
     def opener(request, timeout):
         raise urllib.error.HTTPError(request.full_url, 401, "non", {}, io.BytesIO())
 
-    with pytest.raises(publish.PublishError, match="jeton") as caught:
+    with pytest.raises(publish.PublishError, match="jeton \(401\)") as caught:
         publish.GitHub("jeton-secret", opener).call("GET", f"{publish.API}/repos/{REPO}")
     assert "jeton-secret" not in str(caught.value)
 
