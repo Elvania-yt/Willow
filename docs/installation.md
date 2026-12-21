@@ -2,15 +2,13 @@
 
 Willow s'installe pour toi seul, sans droits administrateur, en une minute. Il te faut Windows 10 ou 11 (64 bits) et environ 300 Mo de place libre, plus 440 Mo si tu actives la voix.
 
-> L'adresse du dépôt (`<dépôt>` ci-dessous) sera complétée à la première publication.
-
 ## Méthode simple : une ligne à coller
 
 1. Ouvre PowerShell : clic droit sur le bouton Démarrer, puis **Terminal** (ou **Windows PowerShell**).
 2. Colle cette ligne, puis appuie sur Entrée :
 
    ```
-   irm https://github.com/<dépôt>/releases/latest/download/install.ps1 | iex
+   irm https://github.com/Elvania-yt/Willow/releases/latest/download/install.ps1 | iex
    ```
 
 3. Le téléchargement prend une ou deux minutes. Une petite fenêtre « Installation de Willow » s'ouvre, puis Willow se lance tout seul.
@@ -19,7 +17,7 @@ Cette ligne télécharge la dernière version de Willow et vérifie que le fichi
 
 ## Autre méthode : le fichier zip
 
-1. Télécharge `Willow-<version>-win64.zip` sur la page des versions : `https://github.com/<dépôt>/releases`.
+1. Télécharge `Willow-<version>-win64.zip` sur la page des versions : `https://github.com/Elvania-yt/Willow/releases`.
 2. **Avant de l'ouvrir**, débloque-le : clic droit sur le zip → **Propriétés** → coche **Débloquer** en bas de la fenêtre → **OK**.
    Sans cette étape, la protection de Windows (Contrôle intelligent des applications) peut empêcher Willow de démarrer.
 3. Clic droit sur le zip → **Extraire tout…** → **Extraire**.
