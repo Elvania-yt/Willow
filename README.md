@@ -2,11 +2,15 @@
 
 Willow est un assistant pour Windows. Tu lui parles ou tu lui écris une commande, et il ouvre tes applis, trouve tes fichiers, pilote le PC, donne l'heure et te rappelle des choses. Tout reste sur ton PC.
 
-Version 2.0 : les commandes se disent à voix haute (après le raccourci) ou se tapent au clavier, et tu peux créer tes propres raccourcis (« quand je dis mode jeu, ouvre Steam ») et des routines de plusieurs étapes. Le mot d'éveil « Willow », pour parler sans toucher au clavier, viendra plus tard.
+Version 3.0 : les commandes se disent à voix haute (après le raccourci) ou se tapent au clavier. Tu peux créer tes propres raccourcis (« quand je dis mode jeu, ouvre Steam ») et des routines de plusieurs étapes. Willow s'installe en une ligne, sans droits administrateur, et se met à jour tout seul après ton accord. Le mot d'éveil « Willow », pour parler sans toucher au clavier, viendra plus tard.
 
 ## Installer Willow
 
 Pour installer Willow sur un PC (le tien ou celui d'un proche), suis le guide [docs/installation.md](docs/installation.md) : une ligne à coller dans PowerShell, ou un zip à débloquer puis extraire.
+
+## Mettre à jour
+
+Willow te prévient par une bulle quand une nouvelle version existe. Réglages → Aide → **Installer** : il la télécharge, vérifie qu'elle est intacte, puis se relance. Tes réglages sont gardés, et si la nouvelle version ne démarre pas, il revient tout seul à l'ancienne.
 
 ## Lancer Willow (version de développement)
 
@@ -30,10 +34,10 @@ Quand une commande réussit, Willow ne dit rien et fait l'action. Il répond seu
 | Applis | « ouvre Spotify », « lance Word », « lance le jeu Minecraft » |
 | Sites | « ouvre YouTube », « cherche recette crêpes », « cherche chats drôles sur YouTube » |
 | Fichiers | « trouve mon CV », « ouvre la facture de mars », « cherche mes photos de vacances », « trouve budget partout » |
-| PC | « monte le son », « volume à 30 », « coupe le son », « luminosité à 50 », « verrouille », « éteins l'ordinateur », « redémarre le PC » |
-| Musique | « pause », « suivant », « précédent » |
+| PC | « monte le son », « monte le son à 80 », « baisse le volume de 10 », « coupe le son », « luminosité à 50 », « verrouille », « éteins l'ordinateur », « redémarre le PC » |
+| Musique | « pause », « suivant », « précédent », « change de musique », « mets la musique » (touches multimédia : un lecteur doit être ouvert) |
 | Fermer une appli | « ferme Spotify », « quitte Word », « ferme la fenêtre » (comme la croix : l'appli peut proposer d'enregistrer) |
-| Heure et minuteurs | « quelle heure est-il », « on est quel jour », « minuteur 10 minutes », « combien de temps il reste », « annule le minuteur » |
+| Heure et minuteurs | « quelle heure est-il », « on est quel jour », « mets un minuteur de 10 minutes », « réveille-moi dans 20 minutes », « combien de temps il reste », « annule le minuteur » |
 | Rappels | « rappelle-moi d'appeler Léa à 18h », « rappelle-moi demain matin de payer le loyer », « mes rappels », « annule le rappel loyer » |
 | Raccourcis perso | « quand je dis mode jeu, ouvre Steam », « mes raccourcis », « supprime le raccourci mode jeu », « comment marchent les raccourcis » |
 | Willow | « qu'est-ce que tu sais faire ? », « Willow, pause », « Willow, éteins-toi », « ouvre les réglages », « laisse tomber » |
@@ -57,11 +61,11 @@ Ouvre les réglages par le clic droit sur la feuille, ou tape « ouvre les régl
 - **Personnalité** : ton sobre, majordome ou décontracté.
 - **Fichiers** : les dossiers interdits. Willow n'y cherche jamais et ne les note nulle part.
 - **Confidentialité** : historique et apprentissage (activé ou non), et un bouton pour effacer l'historique.
-- **Aide** : la version, « Signaler un problème » et les journaux d'erreurs.
+- **Aide** : la version, le guide d'utilisation (cette page), « Signaler un problème », les journaux d'erreurs et les **mises à jour** (Rechercher, Installer, et « Vérifier au démarrage » pour tout couper).
 
 ## Vie privée
 
-- Willow n'envoie rien sur Internet. Seuls les sites que tu lui demandes d'ouvrir s'ouvrent dans ton navigateur.
+- Willow n'envoie rien sur Internet, sauf une question à GitHub, au plus une fois par jour : « y a-t-il une nouvelle version ? ». Rien de personnel n'y est joint, et ça se coupe dans Réglages → Aide. Une mise à jour ne se télécharge que si tu cliques sur « Installer ». Les sites que tu lui demandes d'ouvrir s'ouvrent dans ton navigateur.
 - La voix marche sans Internet. Seul le téléchargement des modèles (environ 440 Mo, une seule fois, quand tu cliques sur « Télécharger ») passe par Internet, depuis Hugging Face.
 - Le micro n'est ouvert que pendant une écoute. Le son n'est jamais enregistré, ni sur le disque ni dans le journal.
 - Ses données sont dans `%APPDATA%\Willow` :

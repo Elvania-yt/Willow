@@ -129,6 +129,11 @@ class InstallWindow(_Window):
         self._update, self._health_wait = update, health_wait
         self.version = ""
         self.error = ""
+        # Raccourci sur le bureau : seulement si on le demande (jamais à une mise à jour).
+        self.desktop_box = CheckBox(translator.tr("install.desktop_shortcut"), self)
+        self.desktop_box.setChecked(False)
+        self.desktop_box.setVisible(not update)
+        self.extra.addWidget(self.desktop_box)
         self.retry_button = self._button("install.retry", self.start)
         self.close_button = self._button("install.close", self.accept, primary=True)
         self.retry_button.hide()
@@ -154,12 +159,15 @@ class InstallWindow(_Window):
         icon = ico_bytes()  # dans le fil de l'interface (dessin Qt)
         description = self._tr.tr("install.shortcut_desc")
         previous = self._layout.current.resolve() if self._layout.is_installed() else None
-        threading.Thread(target=self._work, args=(icon, description, previous),
+        desktop = self.desktop_box.isChecked() and not self._update
+        self.desktop_box.setEnabled(False)
+        threading.Thread(target=self._work, args=(icon, description, previous, desktop),
                          daemon=True).start()
 
-    def _work(self, icon: bytes, description: str, previous) -> None:
+    def _work(self, icon: bytes, description: str, previous, desktop: bool = False) -> None:
         try:
-            target = install(self._bundle, self._layout, self._system, icon, description)
+            target = install(self._bundle, self._layout, self._system, icon, description,
+                             desktop_shortcut=desktop)
             version = read_manifest(target)["version"]
         except InstallError as problem:
             return self._finished.emit("", str(problem), "")
@@ -182,8 +190,10 @@ class InstallWindow(_Window):
             self.set_idle(self._tr.tr(error_key, version=other, previous=version))
             self.close_button.show()
             return
+        self.desktop_box.setEnabled(True)
         if error_key:
             return self._fail(error_key)
+        self.desktop_box.hide()
         self.version = version
         key = "updates.done" if self._update else "install.done"
         self.set_idle(self._tr.tr(key, version=version))

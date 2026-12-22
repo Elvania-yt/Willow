@@ -56,7 +56,9 @@ def make_bundle(folder: Path, version: str) -> Path:
 
 @pytest.fixture
 def layout(tmp_path):
-    return Layout(tmp_path / "Programs" / "Willow", tmp_path / "StartMenu" / "Programs")
+    (tmp_path / "Desktop").mkdir()
+    return Layout(tmp_path / "Programs" / "Willow", tmp_path / "StartMenu" / "Programs",
+                  tmp_path / "Desktop")
 
 
 @pytest.fixture
@@ -64,9 +66,10 @@ def system():
     return FakeSystem()
 
 
-def do_install(tmp_path, layout, system, version):
+def do_install(tmp_path, layout, system, version, desktop=False):
     download = tmp_path / "downloads" / uuid.uuid4().hex[:8]  # un téléchargement à chaque fois
-    return install.install(make_bundle(download, version), layout, system, b"ICO", "Assistant")
+    return install.install(make_bundle(download, version), layout, system, b"ICO", "Assistant",
+                           desktop_shortcut=desktop)
 
 
 # --- Installation ---------------------------------------------------------------------
@@ -183,6 +186,41 @@ def test_uninstall(tmp_path, layout, system):
     assert (layout.versions / "3.0.0").is_dir()  # effacé après la fin du programme
 
 
+# --- Raccourci sur le bureau (case décochée par défaut) ------------------------------
+
+
+def test_no_desktop_shortcut_unless_asked(tmp_path, layout, system):
+    do_install(tmp_path, layout, system, "3.0.0")
+    assert list(layout.desktop.iterdir()) == [] and not layout.desktop_marker.exists()
+    assert [s[0] for s in system.shortcuts] == [layout.shortcut]
+
+
+def test_desktop_shortcut_created_then_removed_by_uninstall(tmp_path, layout, system):
+    mine = layout.desktop / "Mes notes.lnk"
+    mine.write_text("à l'utilisateur")
+    do_install(tmp_path, layout, system, "3.0.0", desktop=True)
+    link = layout.desktop / "Willow.lnk"
+    path, exe, args, workdir, *_ = system.shortcuts[-1]
+    assert path == link and exe == layout.pythonw and args == "-m willow"  # suit les mises à jour
+    install.uninstall(layout, system, lambda: None)
+    assert not link.exists() and mine.exists()  # seulement le raccourci de Willow
+
+
+def test_desktop_shortcut_removed_by_user_or_missing_desktop(tmp_path, layout, system, caplog):
+    do_install(tmp_path, layout, system, "3.0.0", desktop=True)
+    (layout.desktop / "Willow.lnk").unlink()  # déjà supprimé à la main
+    install.uninstall(layout, system, lambda: None)  # aucune erreur
+    no_desktop = Layout(tmp_path / "P2", tmp_path / "S2", None)
+    do_install(tmp_path, no_desktop, system, "3.0.0", desktop=True)  # installe quand même
+    assert no_desktop.is_installed() and not no_desktop.desktop_marker.exists()
+    assert str(tmp_path) not in caplog.text
+
+
+def test_default_desktop_is_the_real_one():
+    desktop = install.user_desktop()
+    assert desktop is not None and desktop.is_dir()
+
+
 def test_real_system_actions_are_forbidden_in_tests(tmp_path):
     with pytest.raises(AssertionError):
         System().delete_later(tmp_path)
@@ -229,6 +267,23 @@ def test_install_window(qapp, tmp_path, layout, system):
     assert "3.0.0 est installé" in window.text.text()
     assert system.launched == [([str(layout.pythonw), "-m", "willow"], layout.current)]
     window.deleteLater()
+
+
+def test_install_window_desktop_box(qapp, tmp_path, layout, system):
+    window = installer.InstallWindow(Translator("fr"), make_bundle(tmp_path, "3.0.0"), layout,
+                                     system, launch=False, close_running=lambda: True)
+    assert not window.desktop_box.isHidden() and not window.desktop_box.isChecked()
+    assert window.desktop_box.text() == "Créer un raccourci sur le bureau"
+    window.desktop_box.setChecked(True)
+    window.start()
+    assert process_events_until(qapp, lambda: window.version, timeout_ms=10000)
+    assert (layout.desktop / "Willow.lnk").exists() and window.desktop_box.isHidden()
+    update = installer.InstallWindow(Translator("fr"), make_bundle(tmp_path / "u", "3.0.1"),
+                                     layout, system, launch=False, close_running=lambda: True,
+                                     update=True)
+    assert update.desktop_box.isHidden()  # une mise à jour ne pose pas la question
+    window.deleteLater()
+    update.deleteLater()
 
 
 def test_install_window_waits_for_willow_to_close(qapp, tmp_path, layout, system):

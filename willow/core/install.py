@@ -9,8 +9,11 @@ Le raccourci du menu Démarrer, l'entrée « Applications installées » et le
 démarrage avec Windows passent tous par current\\python\\pythonw.exe : une mise
 à jour ne change que la jonction.
 
-Willow n'écrit rien dans les dossiers de l'utilisateur (Documents, Bureau…).
-Le journal ne contient aucun chemin.
+Willow n'écrit rien dans les dossiers de l'utilisateur (Documents, Bureau…),
+sauf le raccourci du bureau si on coche la case à l'installation (décochée par
+défaut). Son emplacement est noté dans desktop-shortcut.txt pour que la
+désinstallation retire ce fichier-là, et aucun autre. Le journal ne contient
+aucun chemin.
 """
 
 from __future__ import annotations
@@ -29,6 +32,7 @@ log = logging.getLogger("willow.install")
 APP_NAME = "Willow"
 MANIFEST = "willow.json"
 UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Willow"
+DESKTOP_MARKER = "desktop-shortcut.txt"
 KEEP_VERSIONS = 2  # la version en service et la précédente (retour arrière)
 
 
@@ -65,13 +69,15 @@ def read_manifest(bundle: Path) -> dict:
 class Layout:
     root: Path  # %LOCALAPPDATA%\Programs\Willow
     start_menu: Path  # dossier « Programmes » du menu Démarrer
+    desktop: Path | None = None  # bureau de l'utilisateur (raccourci facultatif)
 
     @classmethod
     def default(cls) -> Layout:
         local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
         roaming = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
         return cls(Path(local) / "Programs" / APP_NAME,
-                   Path(roaming) / "Microsoft" / "Windows" / "Start Menu" / "Programs")
+                   Path(roaming) / "Microsoft" / "Windows" / "Start Menu" / "Programs",
+                   user_desktop())
 
     @property
     def versions(self) -> Path:
@@ -94,6 +100,10 @@ class Layout:
     def shortcut(self) -> Path:
         return self.start_menu / f"{APP_NAME}.lnk"
 
+    @property
+    def desktop_marker(self) -> Path:
+        return self.root / DESKTOP_MARKER
+
     def is_installed(self) -> bool:
         return self.pythonw.is_file()
 
@@ -109,6 +119,16 @@ class Layout:
             return read_manifest(self.current)["version"]
         except InstallError:
             return None
+
+
+def user_desktop() -> Path | None:
+    """Le vrai bureau, même déplacé dans OneDrive. None s'il est introuvable."""
+    try:
+        from win32com.shell import shell, shellcon
+
+        return Path(shell.SHGetFolderPath(0, shellcon.CSIDL_DESKTOPDIRECTORY, None, 0))
+    except Exception:
+        return None
 
 
 def launch_args(pythonw: Path) -> list[str]:
@@ -185,7 +205,7 @@ def _folder_size_kb(path: Path) -> int:
 
 
 def install(bundle: Path, layout: Layout, system: System, icon: bytes,
-            description: str) -> Path:
+            description: str, desktop_shortcut: bool = False) -> Path:
     """Copie le paquet dans versions\\<version>, le met en service et l'inscrit
     dans Windows. Renvoie le dossier installé. Willow doit être fermé."""
     version = read_manifest(bundle)["version"]
@@ -207,6 +227,8 @@ def install(bundle: Path, layout: Layout, system: System, icon: bytes,
     switch_to(target, layout, system)
     layout.icon.write_bytes(icon)
     register(layout, system, version, description, _folder_size_kb(target))
+    if desktop_shortcut:
+        add_desktop_shortcut(layout, system, description)
     prune(layout, keep=target)
     log.info("Willow %s installé", version)
     return target
@@ -235,6 +257,38 @@ def register(layout: Layout, system: System, version: str, description: str,
         "NoModify": 1,
         "NoRepair": 1,
     })
+
+
+def add_desktop_shortcut(layout: Layout, system: System, description: str) -> None:
+    """Raccourci sur le bureau (case cochée à l'installation). Sans bureau connu,
+    on n'en crée pas : l'installation n'échoue jamais pour ça."""
+    if layout.desktop is None or not layout.desktop.is_dir():
+        log.warning("Bureau introuvable : pas de raccourci sur le bureau")
+        return
+    path = layout.desktop / f"{APP_NAME}.lnk"
+    try:
+        system.create_shortcut(path, layout.pythonw, "-m willow", layout.current, layout.icon,
+                               description)
+    except Exception as exc:
+        log.warning("Raccourci du bureau impossible (%s)", type(exc).__name__)
+        return
+    layout.desktop_marker.write_text(str(path), encoding="utf-8")
+    log.info("Raccourci sur le bureau créé")
+
+
+def remove_desktop_shortcut(layout: Layout) -> None:
+    """Retire seulement le raccourci que Willow a créé lui-même."""
+    try:
+        path = Path(layout.desktop_marker.read_text(encoding="utf-8").strip())
+    except OSError:
+        return  # case non cochée : rien à retirer
+    if path.name == f"{APP_NAME}.lnk":
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            pass  # déjà supprimé par l'utilisateur
+        except OSError as exc:
+            log.warning("Raccourci du bureau non supprimé (%s)", type(exc).__name__)
 
 
 def prune(layout: Layout, keep: Path) -> None:
@@ -277,6 +331,7 @@ def uninstall(layout: Layout, system: System, remove_autostart) -> None:
         layout.shortcut.unlink()
     except FileNotFoundError:
         pass
+    remove_desktop_shortcut(layout)
     system.delete_uninstall_entry()
     try:
         system.remove_junction(layout.current)

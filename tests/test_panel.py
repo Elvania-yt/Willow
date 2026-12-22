@@ -108,6 +108,19 @@ def test_hotkey_dialog_checks(qapp):
         dialog.deleteLater()
 
 
+def test_guide_opens_the_readme_in_the_browser(panel, monkeypatch):
+    from PySide6.QtGui import QDesktopServices
+
+    from willow.ui.panel import window as panel_window
+
+    assert panel_window.guide_url("Elvania-yt/Willow") == "https://github.com/Elvania-yt/Willow#readme"
+    opened = []
+    monkeypatch.setattr(QDesktopServices, "openUrl", lambda url: opened.append(url.toString()))
+    assert panel.guide_card.button.text() == "Ouvrir"
+    panel.guide_card.button.click()
+    assert opened == [panel_window.guide_url()]
+
+
 def test_report_mailto_is_prefilled():
     url = report_mailto("Sujet é", "Décris le problème")
     assert url.startswith("mailto:")

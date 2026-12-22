@@ -14,7 +14,7 @@ from PySide6.QtCore import QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QFileDialog
 
-from willow import __version__
+from willow import GITHUB_REPO, __version__
 from willow.core import forbidden
 from willow.core.hotkey import Hotkey, HotkeyError
 from willow.core.i18n import Translator
@@ -28,6 +28,10 @@ from willow.ui.panel.hotkey_dialog import HotkeyDialog
 from willow.ui.panel.shortcuts_page import ShortcutsPage
 from willow.ui.panel.update_card import UpdateCard
 from willow.ui.panel.voice_page import VoicePage
+
+def guide_url(repo: str = GITHUB_REPO) -> str:
+    return f"https://github.com/{repo}#readme"
+
 
 log = logging.getLogger("willow.panel")
 
@@ -200,7 +204,14 @@ class SettingsWindow(FluentWindow):
             FluentIcon.INFO, tr("panel.version"), f"Willow {__version__}",
             tr("panel.version.copy"), self._copy_version,
         )
-        page.add_group(tr("panel.help"), [self.version_card, self.report_card, self.logs_card])
+        cards = [self.version_card, self.report_card, self.logs_card]
+        if GITHUB_REPO:
+            self.guide_card = ButtonCard(
+                FluentIcon.HELP, tr("panel.guide"), tr("panel.guide.desc"),
+                tr("panel.guide.button"), self.open_guide,
+            )
+            cards.insert(1, self.guide_card)
+        page.add_group(tr("panel.help"), cards)
         self.update_card = UpdateCard(self._tr, self._updater)
         self.update_auto_card = SwitchCard(
             FluentIcon.SYNC, tr("panel.updates.auto"), tr("panel.updates.auto.desc"),
@@ -274,6 +285,10 @@ class SettingsWindow(FluentWindow):
 
     def open_logs(self) -> None:
         os.startfile(logs_dir())
+
+    def open_guide(self) -> None:
+        """Le mode d'emploi, sur la page du dépôt (ouvert par le navigateur, pas par Willow)."""
+        QDesktopServices.openUrl(QUrl(guide_url()))
 
     def report_problem(self) -> None:
         url = report_mailto(self._tr.tr("report.subject"), self._tr.tr("report.body"))

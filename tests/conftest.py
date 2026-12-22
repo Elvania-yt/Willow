@@ -47,6 +47,9 @@ def never_launch_anything(monkeypatch):
 
     monkeypatch.setattr(webbrowser, "open", forbidden)
     monkeypatch.setattr(webbrowser, "open_new_tab", forbidden)
+    from PySide6.QtGui import QDesktopServices
+
+    monkeypatch.setattr(QDesktopServices, "openUrl", forbidden)
     real_popen = subprocess.Popen
 
     def guarded_popen(args, *a, **kw):

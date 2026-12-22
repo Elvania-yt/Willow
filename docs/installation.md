@@ -28,7 +28,7 @@ Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Info
 
 ## Après l'installation
 
-- Willow est dans le **menu Démarrer**. Il vit ensuite dans la zone de notification, près de l'horloge : c'est la petite feuille.
+- Willow est dans le **menu Démarrer**. Pour avoir aussi un raccourci sur le bureau, coche **Créer un raccourci sur le bureau** dans la fenêtre d'installation (case décochée au départ). La désinstallation le retire. Willow vit ensuite dans la zone de notification, près de l'horloge : c'est la petite feuille.
 - Au premier lancement, un assistant te demande ta langue, ton raccourci et tes réglages de voix.
 - Tes réglages sont dans `AppData\Roaming\Willow`. Une réinstallation ou une mise à jour les garde.
 
