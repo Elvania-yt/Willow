@@ -204,3 +204,21 @@ def test_real_index_builds_on_this_pc():
     entries = app_index.build_index()
     assert isinstance(entries, list)
     assert all(isinstance(e, AppEntry) for e in entries)
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+def test_desktop_games_are_indexed_but_not_web_links(tmp_path, encoding):
+    (tmp_path / "Fortnite.url").write_text(
+        "[InternetShortcut]\nURL=com.epicgames.launcher://apps/Fortnite?action=launch\n",
+        encoding=encoding)
+    (tmp_path / "Site.url").write_text("[InternetShortcut]\nURL=https://example.com\n")
+    games = app_index.scan_desktop_games([tmp_path, tmp_path / "absent"])
+    assert [(g.name, g.source) for g in games] == [("Fortnite", "shortcut")]
+
+
+def test_desktop_game_in_forbidden_folder_is_never_proposed(tmp_path):
+    settings = Settings.load(settings_path())
+    settings.set("files.forbidden_folders", [str(tmp_path)])
+    plugin = AppsPlugin(index=AppIndex(
+        builder=lambda: [AppEntry("Fortnite", str(tmp_path / "Fortnite.url"), "shortcut")]))
+    assert plugin.resolve_open("Fortnite", PluginContext(settings, Translator("fr"))) == []

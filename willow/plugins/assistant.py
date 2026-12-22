@@ -24,6 +24,7 @@ NOT_WILLOW = frozenset(
         "systeme", "system", "session", "ecran", "screen", "volume", "son", "sound",
         "musique", "music", "chanson", "song", "video", "wifi", "bluetooth", "lumiere",
         "light", "lights", "lumieres", "minuteur", "timer", "alarme", "alarm", "rappel", "reminder",
+        "fenetre", "window", "appli", "application", "app", "tout", "everything", "all",
     }
 )
 
@@ -43,7 +44,8 @@ class AssistantPlugin(Plugin):
         IntentSpec(
             "assistant.pause",
             ("willow pause", "willow mets-toi en pause", "mets-toi en pause",
-             "arrête d'écouter", "arrête de m'écouter", "willow arrête d'écouter"),
+             "arrête d'écouter", "arrête de m'écouter", "willow arrête d'écouter", "coupe le micro",
+             "coupe ton micro"),
             ("willow pause", "pause yourself", "stop listening", "willow stop listening",
              "go to sleep"),
             forbidden_words=NOT_WILLOW,

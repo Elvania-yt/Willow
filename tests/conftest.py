@@ -64,6 +64,18 @@ def never_launch_anything(monkeypatch):
     for name in system_control.REAL_ACTIONS:
         monkeypatch.setattr(system_control, name, forbidden)
 
+    # Raccourcis de jeux : jamais ceux du vrai bureau.
+    from willow.services import app_index
+
+    monkeypatch.setattr(app_index, "_desktop_dirs", lambda: [])
+
+    # Fenêtres : ne jamais fermer (ni même lister) celles du PC.
+    from willow.services import window_control
+
+    for name in window_control.REAL_ACTIONS:
+        monkeypatch.setattr(window_control, name, forbidden)
+    monkeypatch.setattr(window_control, "list_windows", lambda include_minimized=True: [])
+
     # Installation (V3) : jamais de vrai raccourci, registre, lancement ni effacement.
     from willow.core.install import System
 

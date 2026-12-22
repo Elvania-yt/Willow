@@ -19,6 +19,10 @@ import numpy as np
 log = logging.getLogger("willow.audio")
 
 SAMPLE_RATE = 16_000
+# Une phrase plus faible que QUIET_RMS (micro lointain ou réglé très bas dans
+# Windows) est amplifiée jusqu'à ce niveau, de MAX_GAIN fois au plus.
+QUIET_RMS = 0.02  # environ -34 dB
+MAX_GAIN = 100.0
 FRAME = 512  # 32 ms : taille attendue par le détecteur de parole Silero
 
 
@@ -75,6 +79,17 @@ def level(frame: np.ndarray) -> float:
         return 0.0
     db = 20 * math.log10(rms)  # -100 dB … 0 dB
     return max(0.0, min(1.0, (db + 60) / 50))  # -60 dB → 0, -10 dB → 1
+
+
+def boost_quiet(sound: np.ndarray) -> np.ndarray:
+    """Amplifie une phrase trop faible pour être transcrite. À n'appeler que sur
+    de la parole confirmée par le détecteur, jamais sur du simple bruit."""
+    rms = float(np.sqrt(np.mean(np.square(sound, dtype=np.float64)))) if len(sound) else 0.0
+    if rms <= 0 or rms >= QUIET_RMS:
+        return sound
+    gain = min(QUIET_RMS / rms, MAX_GAIN)
+    log.info("Micro très faible : son amplifié (%.0f dB)", 20 * math.log10(gain))
+    return np.clip(sound * gain, -1.0, 1.0).astype(np.float32)
 
 
 class MicrophoneError(Exception):

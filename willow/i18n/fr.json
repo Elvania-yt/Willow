@@ -61,6 +61,12 @@
     "casual": "Rien trouvé qui s'appelle « {target} »."
   },
   "apps.launch_failed": "Windows n'a pas pu ouvrir {name}.",
+  "help.close": "fermer une appli ou la fenêtre du dessus (« ferme Spotify », « ferme la fenêtre »)",
+  "close.not_open": "« {target} » n'a pas de fenêtre ouverte.",
+  "close.no_window": "Il n'y a aucune fenêtre à fermer.",
+  "close.which": "Plusieurs applis correspondent à « {target} ». Laquelle fermer ?",
+  "close.did_you_mean": "« {target} » ? Tu voulais dire fermer {label} ?",
+  "close.failed": "Windows a refusé de fermer {name}. Cette appli tourne peut-être en administrateur.",
   "help.web": "ouvrir des sites et chercher sur le web (« ouvre YouTube », « cherche recette crêpes », « cherche chats drôles sur YouTube »)",
   "web.open_failed": "Je n'ai pas pu ouvrir le navigateur.",
   "help.media": "piloter la musique (« pause », « suivant », « précédent »)",

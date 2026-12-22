@@ -61,6 +61,12 @@
     "casual": "Found nothing called “{target}”."
   },
   "apps.launch_failed": "Windows could not open {name}.",
+  "help.close": "close an app or the top window (“close Spotify”, “close the window”)",
+  "close.not_open": "“{target}” has no open window.",
+  "close.no_window": "There is no window to close.",
+  "close.which": "Several apps match “{target}”. Which one should I close?",
+  "close.did_you_mean": "“{target}”? Did you mean close {label}?",
+  "close.failed": "Windows refused to close {name}. This app may be running as administrator.",
   "help.web": "open websites and search the web (“open YouTube”, “search crepe recipe”, “search funny cats on YouTube”)",
   "web.open_failed": "I couldn't open the browser.",
   "help.media": "control the music (“pause”, “next”, “previous”)",

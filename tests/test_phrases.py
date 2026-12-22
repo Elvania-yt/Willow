@@ -136,7 +136,49 @@ PHRASES = [
     ("ouvre le fichier budget", "files.open"),
     ("open the file report.docx", "files.open"),
     ("ouvre la facture de mars", "open.any"),
+    # Formulations naturelles (22/12/2026)
+    ("éteins mon pc", "system.shutdown"),
+    ("éteins mon ordinateur", "system.shutdown"),
+    ("ferme l'ordinateur", "system.shutdown"),
+    ("turn off my pc", "system.shutdown"),
+    ("redémarre mon pc", "system.restart"),
+    ("verrouille mon pc", "system.lock"),
+    ("monte le son à 80", "system.volume_set"),
+    ("monte le son 80", "system.volume_set"),
+    ("monte le son de 20", "system.volume_up"),
+    ("baisse le volume de 10", "system.volume_down"),
+    ("c'est trop fort", "system.volume_down"),
+    ("monte la luminosité à 80", "system.brightness_set"),
+    ("mets la musique", "media.play_pause"),
+    ("lance la musique", "media.play_pause"),
+    ("reprends", "media.play_pause"),
+    ("Willow, reprends", "assistant.resume"),
+    ("change de musique", "media.next"),
+    ("mets un timer de 5 minutes", "info.timer_start"),
+    ("mets-moi un minuteur de 5 minutes", "info.timer_start"),
+    ("lance un chrono de 5 minutes", "info.timer_start"),
+    ("réveille-moi dans 20 minutes", "info.timer_start"),
+    ("arrête le timer", "info.timer_cancel"),
+    ("réveille-moi à 7h", "reminders.add"),
+    ("ferme Discord", "close.app"),
+    ("quitte Spotify", "close.app"),
+    ("ferme la fenêtre", "close.window"),
+    ("ouvre-moi Spotify", "open.any"),
 ]
+
+
+@pytest.mark.parametrize("text", [
+    "éteins le pc dans 10 minutes", "turn off the computer in 10 minutes",
+    "mets le pc en veille", "mets en veille"])
+def test_what_willow_cannot_do_is_not_guessed(text):
+    assert BRAIN.parse(text).intent is None
+
+
+@pytest.mark.parametrize("text, params", [
+    ("monte le son à 80", {"level": "80"}), ("monte le son de 20", {"step": "20"}),
+    ("ouvre-moi Spotify", {"target": "Spotify"})])
+def test_small_words_choose_the_meaning(text, params):
+    assert BRAIN.parse(text).params == params
 
 
 @pytest.mark.parametrize("text, intent", PHRASES)

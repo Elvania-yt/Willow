@@ -119,6 +119,15 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 - Vie privée et sécurité : le son n'est jamais écrit sur disque ni dans les journaux. Claude n'écoute jamais le micro du propriétaire ; les tests n'utilisent ni micro ni haut-parleurs (voix de synthèse fabriquées en mémoire). Les essais au micro sont faits par le propriétaire.
 - Willow ne parle que si on lui a parlé, et coupe le micro pendant qu'il parle. Une confirmation vocale exige un « oui » net ; au moindre doute il redemande et n'agit pas.
 
+## Corrections après la V1.5 (22/12/2026)
+
+- **Micro faible** : le K66 du propriétaire était à 13 % dans Windows ; la transcription jetait les phrases sous `MIN_RMS` sans le dire. `audio.boost_quiet` amplifie la phrase, seulement après le détecteur de parole (contrôleur) ; `MIN_RMS` reste contre le silence.
+- **Windows Search** : lire `System.ItemUrl`, jamais `System.ItemPathDisplay` (chemin traduit, « Utilisateurs » : fichier impossible à ouvrir et dossiers interdits contournés).
+- **Fermer** (demande du propriétaire, absent du cahier des charges) : `plugins/close.py` + `services/window_control.py`. `WM_CLOSE` seulement, jamais d'arrêt forcé ; ni titre ni chemin dans le journal ; les mots désignant l'ordinateur en sont exclus.
+- Cerveau : à égalité, le petit mot devant un paramètre départage (« monte le son **à** 80 » règle, « **de** 20 » ajoute).
+- Les jeux dont le raccourci `.url` n'est que sur le bureau (Epic…) sont dans l'index des applis.
+- Pas gérés : veille, extinction différée, fermer la session.
+
 ## Décisions validées (V2 : alias et routines)
 
 - Critère de fin : depuis les réglages, on crée, modifie, teste et supprime des alias et des routines, qui marchent à l'écrit et à la voix, en français et en anglais ; tous les tests passent.

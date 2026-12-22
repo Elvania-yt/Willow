@@ -196,7 +196,7 @@ class VoiceController(QObject):
         self._set_state(generation, VoiceState.TRANSCRIBING)
         log.info("Phrase entendue (%.1f s)", len(sound) / audio.SAMPLE_RATE)
         try:
-            text = self.transcriber.transcribe(sound)
+            text = self.transcriber.transcribe(audio.boost_quiet(sound))
         except Exception:
             log.exception("Transcription impossible")
             text, error = "", "voice.error"

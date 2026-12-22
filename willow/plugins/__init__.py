@@ -7,6 +7,7 @@ qualité, et c'est l'ordre de recherche de « ouvre X » (appli, site, fichier).
 from willow.plugins.apps import AppsPlugin
 from willow.plugins.assistant import AssistantPlugin
 from willow.plugins.base import Plugin
+from willow.plugins.close import ClosePlugin
 from willow.plugins.files import FilesPlugin
 from willow.plugins.info import InfoPlugin
 from willow.plugins.media import MediaPlugin
@@ -24,6 +25,7 @@ PLUGIN_CLASSES: list[type[Plugin]] = [
     FilesPlugin,  # … un fichier
     MediaPlugin,
     SystemPlugin,
+    ClosePlugin,
     InfoPlugin,
     RemindersPlugin,
     ShortcutsPlugin,

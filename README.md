@@ -32,6 +32,7 @@ Quand une commande réussit, Willow ne dit rien et fait l'action. Il répond seu
 | Fichiers | « trouve mon CV », « ouvre la facture de mars », « cherche mes photos de vacances », « trouve budget partout » |
 | PC | « monte le son », « volume à 30 », « coupe le son », « luminosité à 50 », « verrouille », « éteins l'ordinateur », « redémarre le PC » |
 | Musique | « pause », « suivant », « précédent » |
+| Fermer une appli | « ferme Spotify », « quitte Word », « ferme la fenêtre » (comme la croix : l'appli peut proposer d'enregistrer) |
 | Heure et minuteurs | « quelle heure est-il », « on est quel jour », « minuteur 10 minutes », « combien de temps il reste », « annule le minuteur » |
 | Rappels | « rappelle-moi d'appeler Léa à 18h », « rappelle-moi demain matin de payer le loyer », « mes rappels », « annule le rappel loyer » |
 | Raccourcis perso | « quand je dis mode jeu, ouvre Steam », « mes raccourcis », « supprime le raccourci mode jeu », « comment marchent les raccourcis » |
@@ -76,7 +77,7 @@ Ouvre les réglages par le clic droit sur la feuille, ou tape « ouvre les régl
 - **Un fichier n'est pas trouvé** : Willow utilise l'index de recherche de Windows, qui couvre surtout tes dossiers perso. Pour chercher ailleurs, ajoute « partout » à ta commande.
 - **Willow ne m'entend pas** : vérifie le micro choisi dans Réglages → Voix, et fais « Tester » (la barre doit bouger quand tu parles). Si les modèles ne sont pas installés, le raccourci ouvre seulement la barre de texte.
 - **Un raccourci ne marche pas** : ouvre Réglages → Raccourcis perso, modifie-le et clique sur « Tester » : une étape marquée ✗ n'est pas comprise. Pendant une attente, Willow finit la routine avant de traiter une autre commande.
-- **Willow comprend mal** : parle normalement, après le petit son. Tu peux toujours taper la commande à la place.
+- **Willow comprend mal** : parle normalement, après le petit son. Vérifie aussi le volume du micro dans Windows (Paramètres → Système → Son → Entrée) : Willow amplifie un micro faible, mais un bon réglage aide. Tu peux toujours taper la commande à la place.
 - **Signaler un problème** : Réglages → Aide → Signaler. Joins le fichier `willow.log` à l'e-mail.
 
 ## Pour le développement

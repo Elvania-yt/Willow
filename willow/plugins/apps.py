@@ -64,7 +64,8 @@ class AppsPlugin(Plugin):
             self.index.refresh()
             results = self.index.search(target)
         return [OpenMatch(entry.name, self._boosted(score, entry, ctx), self._opener(entry, ctx))
-                for entry, score in results]
+                for entry, score in results
+                if entry.source != "shortcut" or not ctx.is_forbidden(entry.target)]
 
     @staticmethod
     def _boosted(score: float, entry: AppEntry, ctx: PluginContext) -> float:

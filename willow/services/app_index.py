@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import threading
 import time
 from dataclasses import dataclass
@@ -187,6 +188,31 @@ def scan_shortcuts() -> list[AppEntry]:
     return entries
 
 
+def _desktop_dirs() -> list[Path]:
+    """Bureau de l'utilisateur (même déplacé dans OneDrive) et bureau commun."""
+    from win32com.shell import shell, shellcon
+
+    return [Path(shell.SHGetFolderPath(0, folder, None, 0))
+            for folder in (shellcon.CSIDL_DESKTOPDIRECTORY, shellcon.CSIDL_COMMON_DESKTOPDIRECTORY)]
+
+
+def scan_desktop_games(directories: list[Path] | None = None) -> list[AppEntry]:
+    """Jeux dont le seul raccourci est sur le bureau (Epic, Steam… : fichiers .url
+    vers « com.epicgames.launcher:// »). Les liens vers des sites sont ignorés."""
+    entries = []
+    for directory in directories if directories is not None else _desktop_dirs():
+        if not directory.is_dir():
+            continue
+        for path in directory.glob("*.url"):
+            data = path.read_bytes()  # Epic écrit parfois ses raccourcis en UTF-16
+            utf16 = data.startswith((b"\xff\xfe", b"\xfe\xff"))
+            text = data.decode("utf-16" if utf16 else "utf-8", errors="replace")
+            link = re.search(r"^URL=([a-z][a-z0-9+.\-]*)://", text, re.IGNORECASE | re.MULTILINE)
+            if link and link.group(1).lower() not in ("http", "https", "file"):
+                entries.append(AppEntry(path.stem, str(path), "shortcut"))
+    return entries
+
+
 def build_index() -> list[AppEntry]:
     # shell:AppsFolder contient déjà les raccourcis du menu Démarrer (sous leur
     # nom traduit) : les ajouter en plus créerait des doublons (« File
@@ -198,6 +224,10 @@ def build_index() -> list[AppEntry]:
         log.exception("Lecture de shell:AppsFolder impossible, repli sur les raccourcis")
     if not entries:
         entries = scan_shortcuts()
+    try:
+        entries += scan_desktop_games()  # en dernier : ne remplace jamais une appli
+    except Exception as exc:
+        log.warning("Raccourcis du bureau illisibles (%s)", type(exc).__name__)
     unique: dict[str, AppEntry] = {}
     for entry in entries:
         if not is_excluded(entry.name, entry.target):

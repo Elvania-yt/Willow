@@ -283,8 +283,19 @@ def build_sql(query: FileQuery, limit: int = INDEX_LIMIT) -> str:
         exts = " OR ".join(f"System.FileExtension = '.{_sql_word(e[1:])}'"
                            for e in sorted(query.types))
         conditions.append(f"({exts})")
-    return (f"SELECT TOP {int(limit)} System.ItemPathDisplay, System.ItemType, "
+    return (f"SELECT TOP {int(limit)} System.ItemUrl, System.ItemType, "
             f"System.DateModified FROM SYSTEMINDEX WHERE " + " AND ".join(conditions))
+
+
+def path_from_url(url) -> str:
+    """« file:C:/Users/Léa/CV.pdf » → vrai chemin.
+
+    Surtout pas System.ItemPathDisplay : il est traduit (« Utilisateurs » pour
+    « Users » sur un Windows français), donc impossible à ouvrir et invisible
+    pour les dossiers interdits. L'adresse n'est pas encodée (pas de %20)."""
+    if not url or not str(url).lower().startswith("file:"):
+        return ""
+    return str(url)[5:].replace("/", "\\")
 
 
 def search_index(query: FileQuery) -> list[FileHit]:
@@ -303,11 +314,11 @@ def search_index(query: FileQuery) -> list[FileHit]:
         rs.Open(build_sql(query), conn)
         hits = []
         while not rs.EOF:
-            path = rs.Fields.Item(0).Value
+            path = path_from_url(rs.Fields.Item(0).Value)
             kind = rs.Fields.Item(1).Value or ""
             modified = rs.Fields.Item(2).Value
             if path:
-                hits.append(FileHit(str(path), str(kind).lower() == "directory",
+                hits.append(FileHit(path, str(kind).lower() == "directory",
                                     _to_datetime(modified)))
             rs.MoveNext()
         rs.Close()

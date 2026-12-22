@@ -23,6 +23,7 @@ from rapidfuzz import fuzz
 
 from willow.brain.base import ACCEPT_SCORE, SUGGEST_SCORE, Brain, ParseResult
 from willow.brain.normalize import (
+    STOPWORDS,
     Token,
     clean_tokens,
     content_tokens,
@@ -70,6 +71,8 @@ class _Pattern:
     text: str
     elements: list  # str (mot normalisé) ou _Slot
     order: int
+    # Petit mot écrit juste avant chaque paramètre (« à {level} », « de {step} »).
+    lead_words: dict[str, str]
 
     @property
     def literal_count(self) -> int:
@@ -82,16 +85,20 @@ class _Pattern:
 
 def _compile(spec: IntentSpec, text: str, order: int) -> _Pattern:
     elements: list = []
+    leads: dict[str, str] = {}
     position = 0
     for match in _SLOT.finditer(text):
         literal = text[position:match.start()]
         elements.extend(t.norm for t in content_tokens(tokenize(literal)) if literal.strip())
+        before = tokenize(literal)
+        if before and before[-1].norm in STOPWORDS:
+            leads[match.group(1)] = before[-1].norm
         elements.append(_Slot(match.group(1)))
         position = match.end()
     tail = text[position:]
     if tail.strip():
         elements.extend(t.norm for t in content_tokens(tokenize(tail)))
-    return _Pattern(spec, text, elements, order)
+    return _Pattern(spec, text, elements, order, leads)
 
 
 @dataclass
@@ -99,9 +106,10 @@ class _Candidate:
     pattern: _Pattern
     score: float
     params: dict[str, str]
+    leads: int = 0  # petits mots retrouvés : « monte le son à 80 » / « de 20 »
 
     def rank(self) -> tuple:
-        return (self.score, self.pattern.literal_count, -self.pattern.order)
+        return (self.score, self.pattern.literal_count, self.leads, -self.pattern.order)
 
 
 class BasicBrain(Brain):
@@ -149,7 +157,7 @@ class BasicBrain(Brain):
                 required = self._required[pattern.spec.name]
                 if required and not words & required:
                     continue
-                candidate = self._match(pattern, content, text)
+                candidate = self._match(pattern, content, variant_tokens, text)
                 if candidate is None:
                     continue
                 candidate.score -= penalty
@@ -163,10 +171,12 @@ class BasicBrain(Brain):
         return ParseResult(text, best.pattern.spec.name, best.params, best.score,
                            matched=self._fill(best))
 
-    def _match(self, pattern: _Pattern, tokens: list[Token], text: str) -> _Candidate | None:
+    def _match(self, pattern: _Pattern, tokens: list[Token], all_tokens: list[Token],
+               text: str) -> _Candidate | None:
         alignment = _align(pattern.elements, tokens)
         score = None
         params: dict[str, str] = {}
+        leads = 0
         if alignment is not None:
             sims, spans = alignment
             score = sum(sims) / len(sims)
@@ -175,6 +185,9 @@ class BasicBrain(Brain):
                 params = {name: _slot_text(text, tokens, a, b) for name, (a, b) in spans.items()}
                 if any(not value for value in params.values()):
                     return None
+                for name, word in pattern.lead_words.items():
+                    index = all_tokens.index(tokens[spans[name][0]])
+                    leads += index > 0 and all_tokens[index - 1].norm == word
         if not pattern.has_slot and not pattern.spec.confirm:
             # Rattrape les espaces oubliés ou en trop (« eteinstoi »). Jamais sur
             # un texte court (« ou » ne doit pas devenir « oui »), ni pour une
@@ -186,7 +199,7 @@ class BasicBrain(Brain):
                 score = max(score or 0.0, fuzz.ratio(said, expected))
         if score is None:
             return None
-        return _Candidate(pattern, score, params)
+        return _Candidate(pattern, score, params, leads)
 
     @staticmethod
     def _fill(candidate: _Candidate) -> str:

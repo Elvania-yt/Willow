@@ -101,7 +101,8 @@ class OpenPlugin(Plugin):
         IntentSpec(
             "open.any",
             ("ouvre {target}", "ouvrir {target}", "lance {target}", "lancer {target}",
-             "démarre {target}", "démarrer {target}", "affiche {target}"),
+             "démarre {target}", "démarrer {target}", "affiche {target}",
+             "ouvre-moi {target}", "lance-moi {target}"),
             ("open {target}", "launch {target}", "start {target}", "run {target}",
              "bring up {target}"),
         ),

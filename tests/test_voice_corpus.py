@@ -128,3 +128,68 @@ def test_spoken_choices(replies, spoken, voice, index):
     text = hear(spoken, voice)
     assert replies.choice(text, ["Word", "Excel", "PowerPoint"]) == (
         __import__("willow.voice.dialog", fromlist=["Reply"]).Reply.CHOICE, index), text
+
+
+# --- Micro très faible (K66 réglé à 13 % dans Windows, 22/12/2026) ----------------------
+
+
+def _listen_to(qapp, sound):
+    import numpy as np
+
+    from tests.conftest import process_events_until
+    from tests.test_voice_controller import FakeMic, FakeSpeaker
+    from willow.voice.controller import VoiceController
+
+    # Précision d'un vrai micro 16 bits, avec un léger souffle.
+    rng = np.random.default_rng(3)
+    sound = sound + rng.standard_normal(len(sound)) * 3e-5
+    sound = (np.round(sound * 32768) / 32768).astype(np.float32)
+    frames = [sound[i:i + 512] for i in range(0, len(sound) - 511, 512)]
+    controller = VoiceController(whisper(), FakeSpeaker(),
+                                 mic_factory=lambda name, cb: FakeMic(name, cb, frames))
+    heard, failed = [], []
+    controller.heard.connect(heard.append)
+    controller.failed.connect(failed.append)
+    assert controller.listen()
+    assert process_events_until(qapp, lambda: heard or failed, timeout_ms=30_000)
+    return heard, failed
+
+
+@pytest.mark.parametrize("decibels", [-40, -48])
+def test_very_quiet_microphone_is_understood(qapp, real_models, decibels):
+    import numpy as np
+
+    gain = 10 ** (decibels / 20)
+    sound = np.concatenate([np.zeros(8000), say("Monte le son.") * gain, np.zeros(16_000)])
+    heard, failed = _listen_to(qapp, sound)
+    assert failed == [] and heard == ["Monte le son"]
+
+
+def test_quiet_noise_is_still_nothing(qapp, real_models):
+    import numpy as np
+
+    noise = np.random.default_rng(4).standard_normal(16_000 * 7) * 0.001
+    heard, failed = _listen_to(qapp, noise)
+    assert heard == [] and failed == ["voice.no_speech"]
+
+
+@pytest.mark.parametrize("spoken, voice, intent", [
+    ("Mets un minuteur de dix minutes.", FR, "info.timer_start"),
+    ("Mets un minuteur de dix minutes.", TOM, "info.timer_start"),
+    ("Lance un minuteur de cinq minutes.", FR, "info.timer_start"),
+    ("Set a timer for five minutes.", EN, "info.timer_start"),
+    # « Éteins mon PC » : les deux voix de synthèse avalent « mon » (« Etame PC »).
+    ("Éteins mon ordinateur.", FR, "system.shutdown"),
+    ("Éteins le PC.", TOM, "system.shutdown"),
+    ("Redémarre l'ordinateur.", TOM, "system.restart"),
+    ("Monte le son à quatre-vingts.", FR, "system.volume_set"),
+    ("Mets de la musique.", FR, "media.play_pause"),
+    ("Change de musique.", TOM, "media.next"),
+    ("Ferme Spotify.", FR, "close.app"),
+    ("Ferme Discord.", TOM, "close.app"),
+    ("Close Spotify.", EN, "close.app"),
+    ("Ferme la fenêtre.", FR, "close.window"),
+])
+def test_natural_commands_by_voice(world, spoken, voice, intent):
+    text = hear(spoken, voice)
+    assert world.dispatcher.brain.parse(text).intent == intent, text

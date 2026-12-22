@@ -16,6 +16,12 @@ from willow.plugins.base import IntentSpec, Plugin, PluginContext, Response, ans
 from willow.services.timers import Timer, TimerService
 
 
+# « minuteur » a plusieurs noms : chaque verbe marche avec chacun.
+_TIMERS_FR = ("un minuteur", "un timer", "une minuterie", "un chrono", "un compte à rebours")
+_START_FR = ("mets", "mets-moi", "lance", "lance-moi", "démarre", "règle", "programme", "fais")
+_STOP_FR = ("annule", "arrête", "supprime", "stoppe", "coupe", "éteins")
+
+
 class InfoPlugin(Plugin):
     id = "info"
     help_key = "help.info"
@@ -39,31 +45,32 @@ class InfoPlugin(Plugin):
         ),
         IntentSpec(
             "info.timer_start",
-            ("minuteur {duration}", "minuteur de {duration}", "mets un minuteur de {duration}",
-             "lance un minuteur de {duration}", "démarre un minuteur de {duration}",
-             "mets un minuteur {duration}", "lance un minuteur {duration}",
-             "un minuteur de {duration}", "préviens-moi dans {duration}"),
+            (*(f"{timer} de {{duration}}" for timer in _TIMERS_FR),
+             *(f"{verb} {timer} de {{duration}}" for verb in _START_FR for timer in _TIMERS_FR),
+             "préviens-moi dans {duration}", "réveille-moi dans {duration}"),
             ("set a timer for {duration}", "timer for {duration}", "start a timer for {duration}",
              "{duration} timer", "timer {duration}", "set timer for {duration}",
-             "set a {duration} timer", "start a {duration} timer", "a {duration} timer"),
+             "set a {duration} timer", "start a {duration} timer", "a {duration} timer",
+             "set a countdown for {duration}", "wake me up in {duration}"),
         ),
         IntentSpec(
             "info.timer_ask",
-            ("mets un minuteur", "lance un minuteur", "minuteur", "démarre un minuteur"),
+            (*(timer for timer in _TIMERS_FR),
+             *(f"{verb} {timer}" for verb in _START_FR for timer in _TIMERS_FR)),
             ("set a timer", "start a timer", "timer", "set timer"),
         ),
         IntentSpec(
             "info.timer_status",
             ("combien de temps reste-t-il", "il reste combien de temps", "temps restant",
-             "où en est le minuteur", "combien de temps reste le minuteur"),
+             "où en est le minuteur", "combien de temps reste le minuteur",
+             "combien de temps il reste", "il reste combien au minuteur"),
             ("how much time is left", "how long is left", "time left", "timer status",
              "how much time left on the timer"),
         ),
         IntentSpec(
             "info.timer_cancel",
-            ("annule le minuteur", "arrête le minuteur", "supprime le minuteur",
-             "stoppe le minuteur", "annule les minuteurs", "arrête les minuteurs",
-             "éteins le minuteur", "coupe le minuteur"),
+            (*(f"{verb} {timer}" for verb in _STOP_FR for timer in _TIMERS_FR),
+             "annule les minuteurs", "arrête les minuteurs"),
             ("cancel the timer", "stop the timer", "cancel timer", "cancel all timers",
              "cancel the timers", "turn off the timer", "shut down the timer"),
         ),

@@ -55,6 +55,8 @@ def test_parse_level(text, level):
 @pytest.mark.parametrize(
     "command, volume",
     [
+        ("monte le son à 80", 80), ("monte le son de 20", 60), ("baisse le volume de 10", 30),
+        ("monte le son un peu", 50), ("volume à 50", 50),
         ("monte le son", 50), ("plus fort", 50), ("volume up", 50), ("turn it up", 50),
         ("baisse le son", 30), ("moins fort", 30), ("volume down", 30),
         ("volume à 50", 50), ("mets le volume à 75 %", 75), ("volume à fond", 100),

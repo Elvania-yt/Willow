@@ -115,3 +115,20 @@ def test_level_scale():
     middle = level(np.full(512, 0.01, dtype=np.float32))  # -40 dB
     assert 0.3 < middle < 0.5
     assert level(np.zeros(0, dtype=np.float32)) == 0.0
+
+
+def test_quiet_speech_is_boosted_and_normal_speech_untouched():
+    import numpy as np
+
+    from willow.voice.audio import MAX_GAIN, QUIET_RMS, boost_quiet
+
+    tone = np.sin(np.linspace(0, 400, 16_000)).astype(np.float32)
+    quiet = tone * 0.001
+    boosted = boost_quiet(quiet)
+    assert np.sqrt(np.mean(boosted ** 2)) == pytest.approx(QUIET_RMS, rel=0.01)
+    loud = tone * 0.3
+    assert boost_quiet(loud) is loud
+    tiny = tone * 1e-6
+    assert np.abs(boost_quiet(tiny)).max() <= 1e-6 * MAX_GAIN * 1.01  # gain plafonné
+    assert len(boost_quiet(np.zeros(0, np.float32))) == 0
+    assert not boost_quiet(np.zeros(512, np.float32)).any()

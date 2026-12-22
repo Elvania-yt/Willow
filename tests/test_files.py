@@ -344,3 +344,13 @@ def test_open_any_prefers_personal_files():
     matches = plugin.resolve_open("notes", ctx)
     assert [m.key for m in matches] == [DOCS + r"\notes.txt", r"C:\Projets\x\notes.txt"]
     assert matches[0].score - matches[1].score == 5
+
+
+def test_index_gives_real_paths_not_translated_ones():
+    """ItemPathDisplay donne « C:\\Utilisateurs\\… » sur un Windows français :
+    fichier impossible à ouvrir et dossiers interdits contournés."""
+    from willow.services.file_search import path_from_url
+
+    assert "ItemPathDisplay" not in build_sql(parse_query("cv"))
+    assert path_from_url("file:C:/Users/Léa/Mes 100% CV.pdf") == r"C:\Users\Léa\Mes 100% CV.pdf"
+    assert path_from_url(None) == path_from_url("mapi://x") == ""
