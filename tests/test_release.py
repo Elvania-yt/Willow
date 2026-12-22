@@ -50,6 +50,9 @@ def test_install_script():
     assert "Get-FileHash" in text and "-ne $expected" in text
     assert "Willow-3.0.0\\python\\pythonw.exe" in text
     assert "'-m', 'willow', '--install'" in text
+    # -Wait attendrait la fermeture de Willow, lancé par l'installeur (2.9.0).
+    assert "-PassThru" in text and "$process.WaitForExit()" in text
+    assert not any("Start-Process" in line and "-Wait" in line for line in text.splitlines())
     assert "environ 126 Mo" in text
     assert "{version}" not in text and "{repo}" not in text and "{top}" not in text
 

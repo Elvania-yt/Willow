@@ -1,7 +1,7 @@
 """Willow, l'assistant Windows."""
 
 # Source unique du numéro de version (lu aussi par pyproject.toml).
-__version__ = "2.9.0"
+__version__ = "2.9.1"
 
 # Destinataire de « Signaler un problème » (adresse du créateur, voulue publique).
 REPORT_EMAIL = "elvanya.yt@gmail.com"

@@ -69,8 +69,15 @@ try {{
         return
     }}
     Write-Host 'Installation...'
-    Start-Process -FilePath $pythonw -ArgumentList '-m', 'willow', '--install' -Wait
-    Write-Host 'Termine.'
+    # Pas de -Wait : il attendrait aussi le Willow que l'installeur vient de lancer.
+    $process = Start-Process -FilePath $pythonw -ArgumentList '-m', 'willow', '--install' -PassThru
+    $null = $process.Handle  # sans quoi ExitCode reste vide
+    $process.WaitForExit()
+    if ($process.ExitCode -eq 0) {{
+        Write-Host 'Termine.'
+    }} else {{
+        Write-Host "L'installation n'a pas abouti : relance la meme ligne pour reessayer."
+    }}
 }} finally {{
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }}
