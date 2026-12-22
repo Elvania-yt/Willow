@@ -23,6 +23,8 @@ STEP = 10  # points de volume ou de luminosité par « monte » / « baisse »
 
 # Mots qui désignent l'ordinateur : obligatoires pour l'éteindre ou le redémarrer.
 COMPUTER_WORDS = frozenset({"ordinateur", "ordi", "pc", "computer", "machine"})
+# « le son du micro » ne règle jamais les haut-parleurs.
+MIC_WORDS = frozenset({"micro", "micros", "microphone", "microphones", "mic"})
 
 
 class SystemPlugin(Plugin):
@@ -44,6 +46,7 @@ class SystemPlugin(Plugin):
              "turn the volume down to {level}", "turn up the volume to {level}",
              "turn down the volume to {level}", "raise the volume to {level}",
              "lower the volume to {level}", "{level} volume"),
+            forbidden_words=MIC_WORDS,
         ),
         IntentSpec(
             "system.volume_up",
@@ -58,6 +61,7 @@ class SystemPlugin(Plugin):
              "increase the volume", "raise the volume", "make it louder",
              "turn the volume up by {step}", "turn up the volume by {step}",
              "increase the volume by {step}", "raise the volume by {step}"),
+            forbidden_words=MIC_WORDS,
         ),
         IntentSpec(
             "system.volume_down",
@@ -71,22 +75,37 @@ class SystemPlugin(Plugin):
              "quieter", "lower the volume", "decrease the volume", "too loud", "it's too loud",
              "turn the volume down by {step}", "turn down the volume by {step}",
              "decrease the volume by {step}", "lower the volume by {step}"),
+            forbidden_words=MIC_WORDS,
         ),
         IntentSpec(
             "system.volume_get",
             ("quel est le volume", "le volume est à combien", "à combien est le volume"),
             ("what is the volume", "what's the volume", "what volume is it"),
+            forbidden_words=MIC_WORDS,
         ),
         IntentSpec(
             "system.mute",
             ("coupe le son", "mets en sourdine", "mets le son en sourdine", "sourdine", "mute"),
             ("mute", "mute the sound", "mute the volume", "mute sound"),
+            forbidden_words=MIC_WORDS,
         ),
         IntentSpec(
             "system.unmute",
             ("remets le son", "réactive le son", "enlève la sourdine", "active le son",
              "rallume le son"),
             ("unmute", "sound on", "turn the sound back on", "unmute the sound"),
+            forbidden_words=MIC_WORDS,
+        ),
+        # Le micro se règle dans Windows : Willow dit où, sans toucher au son.
+        IntentSpec(
+            "system.microphone",
+            ("volume du micro", "son du micro", "mets le micro à {level}",
+             "mets le son du micro à {level}", "mets le volume du micro à {level}",
+             "règle le micro", "règle le micro à {level}", "monte le micro", "baisse le micro",
+             "monte le son du micro", "baisse le son du micro", "augmente le micro"),
+            ("microphone volume", "mic volume", "set the mic to {level}",
+             "set the microphone to {level}", "set the mic volume to {level}",
+             "turn up the mic", "turn down the mic", "turn up the microphone"),
         ),
         IntentSpec(
             "system.brightness_set",
@@ -163,6 +182,8 @@ class SystemPlugin(Plugin):
 
     def execute(self, intent: str, params: dict[str, str], ctx: PluginContext) -> Response:
         action = intent.removeprefix("system.")
+        if action == "microphone":
+            return answer(ctx.tr("system.microphone"))
         if action.startswith("volume") or action in ("mute", "unmute"):
             return self._volume(action, params, ctx)
         if action.startswith("brightness"):

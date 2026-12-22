@@ -87,6 +87,7 @@
     "butler": "Dois-je redémarrer l'ordinateur ? Pensez à enregistrer votre travail.",
     "casual": "Je redémarre le PC ? Enregistre bien ton travail avant."
   },
+  "system.microphone": "Je ne règle pas le micro. Dans Windows : Paramètres → Système → Son → Entrée, choisis ton micro, puis règle son volume.",
   "system.power_failed": "Windows a refusé l'action.",
   "system.volume_is": "Le volume est à {level} %.",
   "system.volume_is_muted": "Le son est coupé (volume à {level} %).",

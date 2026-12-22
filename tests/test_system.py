@@ -33,6 +33,13 @@ def env():
     return Dispatcher(plugins, ctx), system
 
 
+def test_microphone_is_never_the_speaker_volume(env):
+    dispatcher, system = env
+    response = dispatcher.handle("mets le son du micro à 75%")
+    assert response.kind is ResponseKind.ANSWER and "Entrée" in response.text
+    assert system.calls == []
+
+
 @pytest.mark.parametrize(
     "text, value",
     [("50", 50), ("50 %", 50), ("cinquante", 50), ("soixante-quinze", 75), ("vingt et un", 21),

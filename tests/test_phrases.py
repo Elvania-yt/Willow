@@ -165,6 +165,9 @@ PHRASES = [
     ("ferme la fenêtre", "close.window"),
     ("ouvre-moi Spotify", "open.any"),
     ("Mets minuteur de une minute", "info.timer_start"),
+    ("Mets le son du micro à 75%", "system.microphone"),  # 22/12 : avait mis le son à 75 %
+    ("monte le micro", "system.microphone"),
+    ("coupe le micro", "assistant.pause"),
 ]
 
 
