@@ -74,4 +74,4 @@ def test_release_writes_three_files(bundle, tmp_path, monkeypatch):
 def test_guide_explains_both_ways():
     guide = (release.ROOT / "docs" / "installation.md").read_text(encoding="utf-8")
     assert "install.ps1 | iex" in guide and "Débloquer" in guide and "Installer Willow.cmd" in guide
-    assert "Désinstaller" in guide
+    assert "Désinstaller" in guide and "Mettre à jour" in guide

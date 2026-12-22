@@ -32,6 +32,16 @@ Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Info
 - Au premier lancement, un assistant te demande ta langue, ton raccourci et tes réglages de voix.
 - Tes réglages sont dans `AppData\Roaming\Willow`. Une réinstallation ou une mise à jour les garde.
 
+## Mettre à jour
+
+Willow vérifie lui-même, au plus une fois par jour, s'il existe une nouvelle version. Une bulle te prévient alors (« Willow 2.9.1 est disponible »).
+
+1. Clic droit sur la feuille → **Réglages** → **Aide**.
+2. Dans la carte **Mises à jour**, clique sur **Installer** (ou d'abord sur **Rechercher**).
+3. Willow télécharge la version, vérifie qu'elle est intacte, se ferme puis se relance tout seul. Tes réglages sont gardés.
+
+Si la nouvelle version ne démarre pas, Willow revient tout seul à l'ancienne. Pour ne plus rien demander à GitHub, décoche **Vérifier au démarrage** dans la même carte.
+
 ## Désinstaller
 
 Paramètres de Windows → **Applications** → **Applications installées** → **Willow** → **Désinstaller**.
