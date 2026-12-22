@@ -76,12 +76,19 @@ class AppsPlugin(Plugin):
 
     def _opener(self, entry: AppEntry, ctx: PluginContext) -> Callable[[], Response]:
         def open_app() -> Response:
+            # Un raccourci (bureau…) est un fichier de l'utilisateur : ni son nom
+            # ni son chemin (cité par le message d'erreur de Windows) dans le journal.
+            private = entry.source == "shortcut"
             try:
                 self._launch(entry)
-            except OSError:
-                log.exception("Impossible d'ouvrir %s", entry.name)
+            except OSError as exc:
+                if private:
+                    log.error("Impossible d'ouvrir un raccourci (%s, erreur %s)",
+                              type(exc).__name__, getattr(exc, "winerror", None) or exc.errno)
+                else:
+                    log.exception("Impossible d'ouvrir %s", entry.name)
                 return error(ctx.tr("apps.launch_failed", name=entry.name))
-            log.info("Appli ouverte : %s", entry.name)
+            log.info("Appli ouverte : %s", "(raccourci)" if private else entry.name)
             ctx.record_use("app", entry.key)
             return silent()
 

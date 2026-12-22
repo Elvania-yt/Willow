@@ -65,6 +65,9 @@ class VoiceController(QObject):
         self._mic = None
         self._state = VoiceState.IDLE
         self._vad = None
+        # La dernière phrase a dû être amplifiée (micro trop faible) : elle ne
+        # suffit pas pour confirmer une action (voir app._answer_confirmation_by_voice).
+        self.last_was_boosted = False
 
     # --- État -----------------------------------------------------------------
 
@@ -196,7 +199,9 @@ class VoiceController(QObject):
         self._set_state(generation, VoiceState.TRANSCRIBING)
         log.info("Phrase entendue (%.1f s)", len(sound) / audio.SAMPLE_RATE)
         try:
-            text = self.transcriber.transcribe(audio.boost_quiet(sound))
+            louder = audio.boost_quiet(sound)
+            self.last_was_boosted = louder is not sound
+            text = self.transcriber.transcribe(louder)
         except Exception:
             log.exception("Transcription impossible")
             text, error = "", "voice.error"

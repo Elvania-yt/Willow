@@ -121,7 +121,7 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 
 ## Corrections après la V1.5 (22/12/2026)
 
-- **Micro faible** : le K66 du propriétaire était à 13 % dans Windows ; la transcription jetait les phrases sous `MIN_RMS` sans le dire. `audio.boost_quiet` amplifie la phrase, seulement après le détecteur de parole (contrôleur) ; `MIN_RMS` reste contre le silence.
+- **Micro faible** : le K66 du propriétaire était à 13 % dans Windows ; la transcription jetait les phrases sous `MIN_RMS` sans le dire. `audio.boost_quiet` amplifie la phrase, seulement après le détecteur de parole (contrôleur) ; `MIN_RMS` reste contre le silence. Un « oui » amplifié ne confirme jamais (`last_was_boosted`) : Willow redemande de plus près, car Whisper peut inventer « Oui » (mot de sa phrase d'exemple) dans un souffle amplifié.
 - **Windows Search** : lire `System.ItemUrl`, jamais `System.ItemPathDisplay` (chemin traduit, « Utilisateurs » : fichier impossible à ouvrir et dossiers interdits contournés).
 - **Fermer** (demande du propriétaire, absent du cahier des charges) : `plugins/close.py` + `services/window_control.py`. `WM_CLOSE` seulement, jamais d'arrêt forcé ; ni titre ni chemin dans le journal ; les mots désignant l'ordinateur en sont exclus.
 - Cerveau : à égalité, le petit mot devant un paramètre départage (« monte le son **à** 80 » règle, « **de** 20 » ajoute).

@@ -315,7 +315,12 @@ class WillowApp:
     def _answer_confirmation_by_voice(self, question: Response, text: str) -> None:
         reply = self.replies.confirmation(text)
         log.info("Réponse dite à une confirmation : %s", reply.value)
-        if reply is Reply.YES:
+        if reply is Reply.YES and self.voice.last_was_boosted:
+            # Son amplifié : Whisper a pu inventer un « oui » dans le souffle
+            # (c'est un mot de sa phrase d'exemple). On n'éteint rien là-dessus.
+            log.info("Oui trop faible : redemandé")
+            self._ask_again(question, "voice.confirm_too_quiet")
+        elif reply is Reply.YES:
             self.runner.answer_confirmation(True)
         elif reply is Reply.NO:
             self.runner.answer_confirmation(False)

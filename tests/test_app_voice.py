@@ -227,6 +227,23 @@ def test_clear_yes_confirms(app, qapp, silent_mic):
     assert wait_done(qapp, done)
 
 
+def test_yes_that_had_to_be_boosted_never_confirms(app, qapp, silent_mic, monkeypatch):
+    """Micro trop faible : un « oui » amplifié a pu être inventé dans le souffle."""
+    from willow.plugins.base import confirm, silent
+    from willow.voice import audio
+
+    done = []
+    monkeypatch.setattr(audio, "boost_quiet", lambda sound: sound * 1.0)  # copie = amplifié
+    ask(app, qapp, silent_mic, confirm("Éteindre ?", lambda: done.append(1) or silent()))
+    reply(app, qapp, silent_mic, "Oui.")
+    assert process_events_until(
+        qapp, lambda: any("trop faiblement" in t for t, _ in silent_mic.speaker.said))
+    assert app.dispatcher.has_pending and done == []
+    monkeypatch.setattr(audio, "boost_quiet", lambda sound: sound)  # voix assez forte
+    reply(app, qapp, silent_mic, "oui")
+    assert wait_done(qapp, done)
+
+
 def test_no_cancels(app, qapp, silent_mic):
     from willow.plugins.base import confirm, silent
 

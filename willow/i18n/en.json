@@ -290,6 +290,11 @@
     "butler": "Good day, I am Willow, at your service.",
     "casual": "Hey, it's Willow! This is my voice."
   },
+  "voice.confirm_too_quiet": {
+    "sober": "I can hear you too faintly to confirm. Move closer to the microphone, then say yes or no again.",
+    "butler": "I can hear you too faintly to confirm. Do move closer to the microphone and say yes or no again.",
+    "casual": "Can barely hear you. Get closer to the mic and say yes or no again."
+  },
   "voice.confirm_again": {
     "sober": "I didn't quite get that. Yes or no?",
     "butler": "I beg your pardon, is that a yes or a no?",

@@ -216,6 +216,22 @@ def test_desktop_games_are_indexed_but_not_web_links(tmp_path, encoding):
     assert [(g.name, g.source) for g in games] == [("Fortnite", "shortcut")]
 
 
+def test_shortcut_names_and_paths_never_reach_the_log(tmp_path, caplog):
+    caplog.set_level("INFO")  # « Appli ouverte » est une info
+    path = str(tmp_path / "Mon jeu secret.url")
+
+    def fail(entry):
+        raise FileNotFoundError(2, "introuvable", path)
+
+    for launcher in (lambda entry: None, fail):
+        plugin = AppsPlugin(index=AppIndex(builder=lambda: [
+            AppEntry("Mon jeu secret", path, "shortcut")]), launcher=launcher)
+        ctx = PluginContext(Settings.load(settings_path()), Translator("fr"))
+        plugin.resolve_open("Mon jeu secret", ctx)[0].action()
+    assert "secret" not in caplog.text and str(tmp_path) not in caplog.text
+    assert "raccourci" in caplog.text
+
+
 def test_desktop_game_in_forbidden_folder_is_never_proposed(tmp_path):
     settings = Settings.load(settings_path())
     settings.set("files.forbidden_folders", [str(tmp_path)])

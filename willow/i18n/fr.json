@@ -290,6 +290,11 @@
     "butler": "Bonjour, je suis Willow, à votre service.",
     "casual": "Salut, c'est Willow ! Voilà ma voix."
   },
+  "voice.confirm_too_quiet": {
+    "sober": "Je t'entends trop faiblement pour confirmer. Rapproche-toi du micro, puis redis oui ou non.",
+    "butler": "Je vous entends trop faiblement pour confirmer. Approchez-vous du micro, puis redites oui ou non.",
+    "casual": "Je t'entends trop mal pour confirmer. Rapproche-toi du micro et redis oui ou non."
+  },
   "voice.confirm_again": {
     "sober": "Je n'ai pas bien compris. Oui ou non ?",
     "butler": "Pardonnez-moi, est-ce oui ou non ?",
