@@ -9,6 +9,7 @@ from tests.test_voice_controller import SENTENCE, FakeMic, FakeSpeaker, FakeTran
 from willow.app import WillowApp
 from willow.core.paths import settings_path
 from willow.core.settings import Settings
+from willow.plugins.base import ResponseKind
 from willow.voice.controller import VoiceController
 
 
@@ -419,9 +420,12 @@ def test_alias_created_by_voice_then_used(app, qapp, voice):
     responses = []
     app.runner.finished.connect(responses.append)
     reply(app, qapp, voice, "Oui.")
-    assert process_events_until(qapp, lambda: responses, timeout_ms=5000)
+    # Sous forte charge, la question elle-même peut arriver ici en retard : on attend
+    # la réponse au « oui ».
+    answered = lambda: [r for r in responses if r.kind is not ResponseKind.CONFIRM]
+    assert process_events_until(qapp, answered, timeout_ms=5000)
     app.runner.finished.disconnect(responses.append)
-    assert responses[0].text.startswith("C'est noté")
+    assert answered()[0].text.startswith("C'est noté")
     assert shortcuts.load(app.settings)[0].phrases == ("donne l'heure stp",)
     voice.frames = SENTENCE
     voice.speaker.said.clear()
