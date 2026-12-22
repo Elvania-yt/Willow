@@ -49,6 +49,9 @@ def test_silence_gives_nothing(amplitude):
     ("Mais un minuteur de 5 minutes.", "Mets un minuteur de 5 minutes"),
     ("Met la musique en pause.", "Mets la musique en pause"),
     ("Willow, mais la luminosité à 50", "Willow, Mets la luminosité à 50"),
+    ("Mer minuteur de une minute.", "Mets minuteur de une minute"),  # micro faible, 22/12
+    ("Mer un minuteur de 5 minutes.", "Mets un minuteur de 5 minutes"),
+    ("Mer du Nord", "Mer du Nord"),
     ("Mais non", "Mais non"),  # vraie réponse : jamais touchée
     ("Oui, l'eau. Quelle heure est-il ?", "Willow, Quelle heure est-il ?"),
 ])

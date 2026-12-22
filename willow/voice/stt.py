@@ -43,9 +43,11 @@ WILLOW_MISHEARD = (
 # Jamais corrigé : « oui le premier », « où est le fichier »… sont de vraies phrases.
 
 
-# « Mets » est souvent entendu « Mais » / « Met » : corrigé seulement devant un
-# article (« mais non » reste une vraie réponse).
-METS_MISHEARD = {"mais", "met", "mes"}
+# « Mets » est souvent entendu « Mais » / « Met » / « Mer » : corrigé seulement
+# devant un article ou un mot de commande (« mais non » reste une vraie réponse).
+METS_MISHEARD = {"mais", "met", "mes", "mer"}
+COMMAND_NOUNS = {"minuteur", "minuterie", "timer", "chrono", "alarme", "rappel", "musique",
+                 "son", "volume", "luminosite", "pause"}
 ARTICLES = {"un", "une", "la", "le", "les", "l", "du", "des", "de", "en", "a", "moi", "toi",
             "ma", "mon", "ce", "cette"}
 
@@ -72,7 +74,8 @@ def _fix_mets(text: str) -> str:
     prefix = "Willow, " if text.startswith("Willow, ") else ""
     words = text[len(prefix):].split(" ", 2)
     if len(words) >= 2 and normalize_text(words[0]) in METS_MISHEARD:
-        if normalize_text(words[1]).split(" ")[0] in ARTICLES or words[1].lower().startswith("l'"):
+        second = normalize_text(words[1]).split(" ")[0]
+        if second in ARTICLES | COMMAND_NOUNS or words[1].lower().startswith("l'"):
             return prefix + " ".join(["Mets", *words[1:]])
     return text
 

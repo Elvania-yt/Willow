@@ -164,6 +164,7 @@ PHRASES = [
     ("quitte Spotify", "close.app"),
     ("ferme la fenêtre", "close.window"),
     ("ouvre-moi Spotify", "open.any"),
+    ("Mets minuteur de une minute", "info.timer_start"),
 ]
 
 
