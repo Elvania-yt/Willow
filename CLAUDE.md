@@ -6,7 +6,7 @@ Ce fichier guide Claude Code sur le projet Willow. La spec complète est dans `d
 
 Willow est un assistant pour Windows 10/11 (style Jarvis) qui ouvre des applis, trouve des fichiers et pilote le PC, par écrit (V1) puis à la voix (V1.5). Il est destiné à son créateur et à quelques proches, chacun sur son PC. Textes de l'interface en français et en anglais.
 
-**Fait : V1, V1.5 (sans le mot d'éveil), V2, V3.** Prochaine version prévue : le mot d'éveil « Willow » (1.6). Pas encore de compte, de synchronisation (V4), d'IA ni de MCP (V5) : seulement leurs points d'accroche (interface du cerveau, module de réglages synchronisables).
+**Fait : V1, V1.5 (sans le mot d'éveil), V2, V3.** Prochaine version : la V4 (compte et synchronisation). **Le mot d'éveil « Willow » (1.6) est abandonné** (décision du propriétaire, 23/12/2026) : on parle à Willow par le raccourci seulement. Pas encore de compte, de synchronisation (V4), d'IA ni de MCP (V5) : seulement leurs points d'accroche (interface du cerveau, module de réglages synchronisables).
 
 ## Principes (non négociables)
 
