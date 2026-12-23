@@ -8,6 +8,7 @@ import uuid
 from pathlib import Path
 
 import pytest
+from PySide6.QtWidgets import QDialog
 
 from tests.conftest import process_events_until
 from willow.core import autostart, install
@@ -332,10 +333,12 @@ def test_uninstall_window(qapp, tmp_path, layout, system, monkeypatch):
                                        close_running=lambda: True, remove_autostart=lambda: None)
     assert not window.delete_data.isChecked()  # les données sont gardées par défaut
     window.uninstall_button.click()
-    assert window.done and wiped == [] and system.deleted_later == []
+    assert window.uninstalled and wiped == [] and system.deleted_later == []
     assert "désinstallé" in window.text.text()
     window.clean_up()  # à la fermeture de la fenêtre : ses fichiers seront libérés
     assert system.deleted_later == [layout.root]
+    window.close_button.click()  # 3.0.1 : self.done cachait QDialog.done, Fermer plantait
+    assert window.result() == QDialog.DialogCode.Accepted
     window.deleteLater()
 
 
@@ -347,11 +350,11 @@ def test_uninstall_window_can_delete_data(qapp, tmp_path, layout, system, monkey
                                        close_running=lambda: True, remove_autostart=lambda: None)
     window.delete_data.setChecked(True)
     window.uninstall_button.click()  # 1er clic : avertissement seulement
-    assert wiped == [] and not window.done and not system.entry_deleted
+    assert wiped == [] and not window.uninstalled and not system.entry_deleted
     assert "440" in window.text.text()
     assert window.uninstall_button.text() == "Erase everything and uninstall"
     window.uninstall_button.click()
-    assert wiped == [True] and window.done
+    assert wiped == [True] and window.uninstalled
     window.deleteLater()
 
 
@@ -368,7 +371,7 @@ def test_uninstall_window_unticking_cancels_the_warning(qapp, tmp_path, layout, 
     window.delete_data.setChecked(False)  # finalement, on garde
     assert window.uninstall_button.text() == "Désinstaller"
     window.uninstall_button.click()
-    assert window.done and wiped == []
+    assert window.uninstalled and wiped == []
     window.delete_data.setChecked(True)  # après coup : plus d'effet
     window.uninstall_button.click()
     assert wiped == []
@@ -383,3 +386,30 @@ def test_ico_file(qapp):
         width, _, _, _, _, bits, size, offset = struct.unpack("<BBBBHHII", data[6 + 16 * i:22 + 16 * i])
         assert data[offset:offset + 8] == b"\x89PNG\r\n\x1a\n" and bits == 32
     assert data[6] == 16 and data[6 + 16 * 6] == 0  # 0 = 256 pixels
+
+
+def test_windows_never_hide_qt_methods(qapp, tmp_path, layout, system):
+    # Un attribut au nom d'une méthode de QDialog (done, accept…) fait planter Fermer et la croix.
+    windows = [
+        installer.UninstallWindow(Translator("fr"), layout, system, close_running=lambda: True,
+                                  remove_autostart=lambda: None),
+        installer.InstallWindow(Translator("fr"), make_bundle(tmp_path, "3.0.0"), layout, system,
+                                launch=False, close_running=lambda: True),
+    ]
+    for window in windows:
+        hidden = [name for name, value in vars(window).items()
+                  if callable(getattr(QDialog, name, None)) and not callable(value)]
+        assert hidden == [], hidden
+        window.show()
+        window.reject()  # la croix
+        assert window.result() == QDialog.DialogCode.Rejected and not window.isVisible()
+        window.deleteLater()
+
+
+def test_uninstall_cleans_up_even_if_the_window_crashes(qapp, layout, system, monkeypatch):
+    # run() efface le dossier dans un finally : un plantage de la fenêtre n'y change rien.
+    from willow.ui import installer as module
+
+    source = Path(module.__file__).read_text(encoding="utf-8")
+    body = source[source.index('if "--uninstall" in argv:'):]
+    assert body.index("finally:") < body.index("window.clean_up()") < body.index("return 0")

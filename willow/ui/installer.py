@@ -223,7 +223,7 @@ class UninstallWindow(_Window):
         super().__init__(translator, "uninstall.title", parent)
         self._layout, self._system, self._close_running = layout, system, close_running
         self._remove_autostart = remove_autostart or autostart.remove
-        self.done = False
+        self.uninstalled = False
         self.text.setText(translator.tr("uninstall.confirm"))
         self.delete_data = CheckBox(translator.tr("uninstall.delete_data"), self)
         self.delete_data.stateChanged.connect(self._on_delete_data_changed)
@@ -235,14 +235,14 @@ class UninstallWindow(_Window):
         self.close_button.hide()
 
     def _on_delete_data_changed(self, *_args) -> None:
-        if self.done:
+        if self.uninstalled:
             return
         self._data_warned = False
         self.text.setText(self._tr.tr("uninstall.confirm"))
         self.uninstall_button.setText(self._tr.tr("uninstall.button"))
 
     def run(self, *_args) -> None:
-        if self.done:
+        if self.uninstalled:
             return
         if self.delete_data.isChecked() and not self._data_warned:
             self._data_warned = True
@@ -255,7 +255,7 @@ class UninstallWindow(_Window):
         uninstall(self._layout, self._system, self._remove_autostart, delete_folder=False)
         if self.delete_data.isChecked():
             delete_user_data()
-        self.done = True
+        self.uninstalled = True
         self.delete_data.hide()
         self.cancel_button.hide()
         self.uninstall_button.hide()
@@ -265,7 +265,7 @@ class UninstallWindow(_Window):
     def clean_up(self) -> None:
         """À la fermeture de la fenêtre : efface le dossier d'installation quand ce
         programme sera terminé (avant, ses propres fichiers sont encore ouverts)."""
-        if self.done:
+        if self.uninstalled:
             self._system.delete_later(self._layout.root)
 
 
@@ -298,8 +298,10 @@ def run(argv: list[str]) -> int:
     if "--uninstall" in argv:
         window = UninstallWindow(translator, layout, system)
         window.show()
-        window.exec()
-        window.clean_up()
+        try:
+            window.exec()
+        finally:
+            window.clean_up()  # même si la fenêtre a planté : Willow est déjà retiré
         return 0
     update = "--update" in argv
     window = InstallWindow(translator, bundle_dir(), layout, system,
