@@ -134,6 +134,12 @@ class InstallWindow(_Window):
         self.desktop_box.setChecked(False)
         self.desktop_box.setVisible(not update)
         self.extra.addWidget(self.desktop_box)
+        # Une installation attend le clic (pour laisser cocher la case) ; une mise à jour
+        # démarre seule (run appelle start).
+        self.install_button = self._button("install.button", self.start, primary=True)
+        self.install_button.setVisible(not update)
+        if not update:
+            self.text.setText(translator.tr("install.ready"))
         self.retry_button = self._button("install.retry", self.start)
         self.close_button = self._button("install.close", self.accept, primary=True)
         self.retry_button.hide()
@@ -141,6 +147,7 @@ class InstallWindow(_Window):
         self._finished.connect(self._on_finished)
 
     def start(self, *_args) -> None:
+        self.install_button.hide()
         self.retry_button.hide()
         self.close_button.hide()
         if self._bundle is None:
@@ -219,17 +226,33 @@ class UninstallWindow(_Window):
         self.done = False
         self.text.setText(translator.tr("uninstall.confirm"))
         self.delete_data = CheckBox(translator.tr("uninstall.delete_data"), self)
+        self.delete_data.stateChanged.connect(self._on_delete_data_changed)
         self.extra.addWidget(self.delete_data)
+        self._data_warned = False  # effacer les données demande un second clic
         self.cancel_button = self._button("panel.cancel", self.reject)
         self.uninstall_button = self._button("uninstall.button", self.run, primary=True)
         self.close_button = self._button("install.close", self.accept, primary=True)
         self.close_button.hide()
 
+    def _on_delete_data_changed(self, *_args) -> None:
+        if self.done:
+            return
+        self._data_warned = False
+        self.text.setText(self._tr.tr("uninstall.confirm"))
+        self.uninstall_button.setText(self._tr.tr("uninstall.button"))
+
     def run(self, *_args) -> None:
+        if self.done:
+            return
+        if self.delete_data.isChecked() and not self._data_warned:
+            self._data_warned = True
+            self.text.setText(self._tr.tr("uninstall.delete_data_warning"))
+            self.uninstall_button.setText(self._tr.tr("uninstall.button_delete"))
+            return
         if not self._close_running():
             self.text.setText(self._tr.tr("install.close_first"))
             return
-        uninstall(self._layout, self._system, self._remove_autostart)
+        uninstall(self._layout, self._system, self._remove_autostart, delete_folder=False)
         if self.delete_data.isChecked():
             delete_user_data()
         self.done = True
@@ -238,6 +261,12 @@ class UninstallWindow(_Window):
         self.uninstall_button.hide()
         self.close_button.show()
         self.text.setText(self._tr.tr("uninstall.done"))
+
+    def clean_up(self) -> None:
+        """À la fermeture de la fenêtre : efface le dossier d'installation quand ce
+        programme sera terminé (avant, ses propres fichiers sont encore ouverts)."""
+        if self.done:
+            self._system.delete_later(self._layout.root)
 
 
 def delete_user_data() -> None:
@@ -269,10 +298,14 @@ def run(argv: list[str]) -> int:
     if "--uninstall" in argv:
         window = UninstallWindow(translator, layout, system)
         window.show()
-    else:
-        window = InstallWindow(translator, bundle_dir(), layout, system,
-                               launch="--no-launch" not in argv, update="--update" in argv)
-        window.show()
+        window.exec()
+        window.clean_up()
+        return 0
+    update = "--update" in argv
+    window = InstallWindow(translator, bundle_dir(), layout, system,
+                           launch="--no-launch" not in argv, update=update)
+    window.show()
+    if update:
         window.start()
     window.exec()
     return 0 if not getattr(window, "error", "") else 1

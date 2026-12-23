@@ -186,6 +186,18 @@ def test_uninstall(tmp_path, layout, system):
     assert (layout.versions / "3.0.0").is_dir()  # effacé après la fin du programme
 
 
+def test_delete_later_command_is_read_correctly_by_cmd(tmp_path):
+    # 3.0.0 : la ligne passée en liste avait des \" que cmd ne comprend pas : rien n'était effacé.
+    folder = Path(r"C:\Users\Jo Doe\AppData\Local\Programs\Willow")
+    line = install.delete_later_command(folder)
+    assert line.startswith('cmd.exe /d /s /c "') and line.endswith('"')
+    script = line[len('cmd.exe /d /s /c "'):-1]  # /s : cmd retire le premier et le dernier "
+    assert "\\\"" not in line
+    assert script.count(f'rmdir /s /q "{folder}"') == 2
+    assert script.startswith("ping -n 4 127.0.0.1 > nul & rmdir")
+    assert f'if exist "{folder}" (' in script
+
+
 # --- Raccourci sur le bureau (case décochée par défaut) ------------------------------
 
 
@@ -261,7 +273,11 @@ def test_nothing_to_close():
 def test_install_window(qapp, tmp_path, layout, system):
     window = installer.InstallWindow(Translator("fr"), make_bundle(tmp_path, "3.0.0"), layout,
                                      system, close_running=lambda: True)
-    window.start()
+    # Rien ne démarre avant le clic : la case du bureau reste cochable (3.0.0 : grisée).
+    assert not window.install_button.isHidden() and window.desktop_box.isEnabled()
+    assert "Clique sur Installer" in window.text.text() and not layout.root.exists()
+    window.install_button.click()
+    assert window.install_button.isHidden()
     assert process_events_until(qapp, lambda: window.version or window.error, timeout_ms=10000)
     assert window.version == "3.0.0" and not window.error
     assert "3.0.0 est installé" in window.text.text()
@@ -274,14 +290,16 @@ def test_install_window_desktop_box(qapp, tmp_path, layout, system):
                                      system, launch=False, close_running=lambda: True)
     assert not window.desktop_box.isHidden() and not window.desktop_box.isChecked()
     assert window.desktop_box.text() == "Créer un raccourci sur le bureau"
-    window.desktop_box.setChecked(True)
-    window.start()
+    window.desktop_box.click()  # un vrai clic, comme le propriétaire
+    assert window.desktop_box.isChecked()
+    window.install_button.click()
     assert process_events_until(qapp, lambda: window.version, timeout_ms=10000)
     assert (layout.desktop / "Willow.lnk").exists() and window.desktop_box.isHidden()
     update = installer.InstallWindow(Translator("fr"), make_bundle(tmp_path / "u", "3.0.1"),
                                      layout, system, launch=False, close_running=lambda: True,
                                      update=True)
     assert update.desktop_box.isHidden()  # une mise à jour ne pose pas la question
+    assert update.install_button.isHidden()  # et démarre seule (run appelle start)
     window.deleteLater()
     update.deleteLater()
 
@@ -314,8 +332,10 @@ def test_uninstall_window(qapp, tmp_path, layout, system, monkeypatch):
                                        close_running=lambda: True, remove_autostart=lambda: None)
     assert not window.delete_data.isChecked()  # les données sont gardées par défaut
     window.uninstall_button.click()
-    assert window.done and wiped == [] and system.deleted_later == [layout.root]
+    assert window.done and wiped == [] and system.deleted_later == []
     assert "désinstallé" in window.text.text()
+    window.clean_up()  # à la fermeture de la fenêtre : ses fichiers seront libérés
+    assert system.deleted_later == [layout.root]
     window.deleteLater()
 
 
@@ -326,8 +346,32 @@ def test_uninstall_window_can_delete_data(qapp, tmp_path, layout, system, monkey
     window = installer.UninstallWindow(Translator("en"), layout, system,
                                        close_running=lambda: True, remove_autostart=lambda: None)
     window.delete_data.setChecked(True)
+    window.uninstall_button.click()  # 1er clic : avertissement seulement
+    assert wiped == [] and not window.done and not system.entry_deleted
+    assert "440" in window.text.text()
+    assert window.uninstall_button.text() == "Erase everything and uninstall"
     window.uninstall_button.click()
-    assert wiped == [True]
+    assert wiped == [True] and window.done
+    window.deleteLater()
+
+
+def test_uninstall_window_unticking_cancels_the_warning(qapp, tmp_path, layout, system,
+                                                         monkeypatch):
+    do_install(tmp_path, layout, system, "3.0.0")
+    wiped = []
+    monkeypatch.setattr(installer, "delete_user_data", lambda: wiped.append(True))
+    window = installer.UninstallWindow(Translator("fr"), layout, system,
+                                       close_running=lambda: True, remove_autostart=lambda: None)
+    window.delete_data.setChecked(True)
+    window.uninstall_button.click()
+    assert "effacés pour de bon" in window.text.text()
+    window.delete_data.setChecked(False)  # finalement, on garde
+    assert window.uninstall_button.text() == "Désinstaller"
+    window.uninstall_button.click()
+    assert window.done and wiped == []
+    window.delete_data.setChecked(True)  # après coup : plus d'effet
+    window.uninstall_button.click()
+    assert wiped == []
     window.deleteLater()
 
 

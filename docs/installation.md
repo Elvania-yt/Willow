@@ -28,7 +28,7 @@ Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Info
 
 ## Après l'installation
 
-- Willow est dans le **menu Démarrer**. Pour avoir aussi un raccourci sur le bureau, coche **Créer un raccourci sur le bureau** dans la fenêtre d'installation (case décochée au départ). La désinstallation le retire. Willow vit ensuite dans la zone de notification, près de l'horloge : c'est la petite feuille.
+- Willow est dans le **menu Démarrer**. Pour avoir aussi un raccourci sur le bureau, coche **Créer un raccourci sur le bureau** dans la fenêtre d'installation (case décochée au départ), avant de cliquer sur **Installer**. La désinstallation le retire. Willow vit ensuite dans la zone de notification, près de l'horloge : c'est la petite feuille.
 - Au premier lancement, un assistant te demande ta langue, ton raccourci et tes réglages de voix.
 - Tes réglages sont dans `AppData\Roaming\Willow`. Une réinstallation ou une mise à jour les garde.
 
@@ -46,4 +46,4 @@ Si la nouvelle version ne démarre pas, Willow revient tout seul à l'ancienne. 
 
 Paramètres de Windows → **Applications** → **Applications installées** → **Willow** → **Désinstaller**.
 
-Willow te demande s'il doit aussi supprimer tes données (réglages, historique, rappels, modèles de voix). Par défaut, il les garde.
+Willow te demande s'il doit aussi supprimer tes données (réglages, historique, rappels, modèles de voix). Par défaut, il les garde. Si tu coches la case, Willow te prévient que tout sera perdu et te demande de cliquer une seconde fois.

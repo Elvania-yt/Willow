@@ -192,9 +192,22 @@ class System:
     def delete_later(self, folder: Path) -> None:
         """Efface un dossier quelques secondes après la fin de ce programme
         (ses propres fichiers sont encore ouverts jusque-là)."""
-        command = f'ping -n 4 127.0.0.1 > nul & rmdir /s /q "{folder}"'
+        import tempfile
+
         flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NO_WINDOW
-        subprocess.Popen(["cmd.exe", "/d", "/c", command], creationflags=flags, close_fds=True)
+        # Ligne passée telle quelle : une liste ferait échapper les guillemets en \",
+        # que cmd ne comprend pas (le dossier n'était jamais effacé, 3.0.0).
+        subprocess.Popen(delete_later_command(folder), creationflags=flags, close_fds=True,
+                         cwd=tempfile.gettempdir())
+
+
+def delete_later_command(folder: Path) -> str:
+    """Ligne de cmd qui attend ~3 s, efface le dossier, et réessaie une fois s'il en reste."""
+    quoted = f'"{folder}"'
+    wait = "ping -n 4 127.0.0.1 > nul"
+    script = (f"{wait} & rmdir /s /q {quoted} & "
+              f"if exist {quoted} ({wait} & {wait} & rmdir /s /q {quoted})")
+    return f'cmd.exe /d /s /c "{script}"'
 
 
 # --- Installation ----------------------------------------------------------------------
@@ -323,9 +336,11 @@ def roll_back(previous: Path, layout: Layout, system: System, description: str) 
 # --- Désinstallation ----------------------------------------------------------------
 
 
-def uninstall(layout: Layout, system: System, remove_autostart) -> None:
+def uninstall(layout: Layout, system: System, remove_autostart,
+              delete_folder: bool = True) -> None:
     """Retire Willow de Windows. Le dossier d'installation est effacé juste après
-    la fin de ce programme (il en fait partie)."""
+    la fin de ce programme (il en fait partie). La fenêtre de désinstallation passe
+    delete_folder=False et appelle delete_later à sa fermeture (fichiers encore ouverts)."""
     remove_autostart()
     try:
         layout.shortcut.unlink()
@@ -337,5 +352,6 @@ def uninstall(layout: Layout, system: System, remove_autostart) -> None:
         system.remove_junction(layout.current)
     except OSError:
         pass  # encore utilisée : effacée avec le reste
-    system.delete_later(layout.root)
+    if delete_folder:
+        system.delete_later(layout.root)
     log.info("Willow désinstallé")
