@@ -8,10 +8,14 @@ create table if not exists public.settings (
     user_id    uuid        not null default auth.uid()
                            references auth.users (id) on delete cascade,
     key        text        not null check (key ~ '^[a-z_]+(\.[a-z_]+)+$' and length(key) <= 80),
-    value      jsonb       not null check (octet_length(value::text) <= 200000),
+    value      jsonb       not null check (octet_length(value::text) <= 1000000),
     changed_at timestamptz not null,
     primary key (user_id, key)
 );
+
+alter table public.settings drop constraint if exists settings_value_check;
+alter table public.settings add constraint settings_value_check
+    check (octet_length(value::text) <= 1000000);
 
 alter table public.settings enable row level security;
 
