@@ -128,6 +128,12 @@ def never_launch_anything(monkeypatch):
     monkeypatch.setattr(audio, "list_microphones", lambda: [])
     monkeypatch.setattr(urllib.request, "urlopen", forbidden)
     monkeypatch.setattr(models, "_open", forbidden)
+    from willow.core import cloud
+    from willow.ui import account
+
+    monkeypatch.setattr(cloud, "_open", forbidden)
+    # Même une fois le vrai projet connu, les tests ne le connaissent pas.
+    monkeypatch.setattr(account, "SUPABASE_URL", "")
     monkeypatch.setattr(tts.SapiSpeaker, "speak", forbidden)
 
 

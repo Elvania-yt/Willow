@@ -164,6 +164,10 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 - Dans Willow, seulement l'adresse du projet et la clé **publique** ; jamais de clé secrète, ni dans le dépôt, ni dans les outils.
 - Plan en 6 étapes : 1 projet Supabase · 2 connexion · 3 synchronisation · 4 page Compte et assistant · 5 historique en option · 6 finitions et recette (4.0.0).
 - État : étape 1 écrite (`tools/supabase.sql`, `tools/check_supabase.py`, guide `docs/supabase.md`), **pas encore vérifiée en ligne** : le propriétaire doit créer le projet.
+- Étapes 2 et 3 écrites, testées sur un faux Supabase seulement (`tests/cloud_fakes.py`), **pas encore essayées en ligne**. `SUPABASE_URL` et `SUPABASE_KEY` (`willow/__init__.py`) sont vides : le compte est éteint tant que l'étape 1 n'est pas vérifiée. Pas encore de page pour se connecter (étape 4).
+- `core/cloud.py` : `CloudClient` (code, jetons, réglages), redirections refusées, `SessionStore` (`session.bin`, DPAPI). `core/sync.py` : règles, sans réseau, `SyncState` (`sync.json` : dernière valeur commune et heure des changements). `ui/account.py` : `AccountService`, un seul thread réseau, réglages changés seulement dans le thread de l'interface et jamais sous une fenêtre modale.
+- Synchronisation : 10 s après le démarrage, à la connexion, 5 s après un changement, puis toutes les 30 min. Raccourcis perso fusionnés un par un. Première connexion : la valeur en ligne gagne, les raccourcis des deux côtés sont gardés, un historique désactivé d'un côté le reste. L'heure du serveur corrige une horloge de PC fausse.
+- `conftest.py` interdit `cloud._open` et vide `account.SUPABASE_URL`.
 
 ## Méthode de travail
 

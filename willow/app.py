@@ -24,6 +24,7 @@ from willow.core.single_instance import SingleInstance, instance_name
 from willow.core.state import StateController
 from willow.plugins import create_plugins
 from willow.plugins.base import PluginContext, Response, ResponseKind
+from willow.ui.account import AccountService
 from willow.ui.command_bar import CommandBar
 from willow.ui.command_runner import CommandRunner
 from willow.ui.fluent import Theme, setTheme
@@ -173,6 +174,11 @@ class WillowApp:
 
         self.panel: SettingsWindow | None = None
         self.settings.subscribe(self._on_setting_changed)
+        # Compte (V4) : éteint tant que personne n'est connecté.
+        self.account = AccountService(self.settings, can_apply=self._can_apply_synced,
+                                      parent=self.qt_app)
+        self.account.applied.connect(self._on_synced_settings)
+        self.account.ended.connect(self._on_account_ended)
 
         self.tray = TrayIcon(self.translator, self.state)
         self.tray.settings_requested.connect(self.open_settings)
@@ -194,6 +200,18 @@ class WillowApp:
     def _on_update_found(self, version: str) -> None:
         self._show_notification(self.translator.tr("updates.found", version=version))
 
+    def _can_apply_synced(self) -> bool:
+        """Jamais de réglage changé sous une fenêtre ouverte (éditeur, assistant)."""
+        return (self.settings.get("general.first_run_done")
+                and self.qt_app.activeModalWidget() is None)
+
+    def _on_synced_settings(self) -> None:
+        # Les cartes du panneau montrent la valeur lue à leur création.
+        QTimer.singleShot(0, self._rebuild_panel)
+
+    def _on_account_ended(self) -> None:
+        self._show_notification(self.translator.tr("account.error.signed_out"))
+
     def _show_notification(self, text: str) -> None:
         self.tray.show_message(text)
         try:
@@ -209,6 +227,7 @@ class WillowApp:
     def shutdown(self) -> None:
         self.downloader.cancel()  # le fichier .part est jeté, le prochain essai repart de zéro
         self.updater.cancel()
+        self.account.stop()
         self.voice.shutdown()
         self.runner.wait(2000)
         for plugin in self.dispatcher.ctx.plugins:
