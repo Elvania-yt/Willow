@@ -60,17 +60,21 @@ PROMPT = (" Willow, ouvre Spotify. Lance Word. Trouve mon CV. Mets la musique. M
 
 def clean_transcript(text: str) -> str:
     """Texte utilisable, ou "" si c'est du bruit ou une phrase inventée."""
+    return fix_mets(_fix_willow(drop_noise(text)))
+
+
+def drop_noise(text: str) -> str:
+    """Comme clean_transcript, mais sans corriger les mots mal entendus."""
     text = (text or "").strip().strip('"').lstrip("-– ").strip()
     if NOISE_ONLY.match(text):
         return ""
     plain = normalize_text(text)
     if any(h in plain for h in HALLUCINATIONS):
         return ""
-    text = _fix_mets(_fix_willow(text))
     return text.rstrip(".…").strip()
 
 
-def _fix_mets(text: str) -> str:
+def fix_mets(text: str) -> str:
     prefix = "Willow, " if text.startswith("Willow, ") else ""
     words = text[len(prefix):].split(" ", 2)
     if len(words) >= 2 and normalize_text(words[0]) in METS_MISHEARD:
@@ -97,6 +101,10 @@ class Transcriber:
 
     def transcribe(self, audio: np.ndarray) -> str:
         raise NotImplementedError
+
+    def transcribe_ambient(self, audio: np.ndarray) -> str:
+        """Phrase captée par l'écoute permanente : mots tels qu'entendus, pas de journal."""
+        return self.transcribe(audio)
 
     def warm_up(self) -> None:
         """Chargement anticipé (facultatif)."""
@@ -131,6 +139,15 @@ class WhisperTranscriber(Transcriber):
         self._load()
 
     def transcribe(self, audio: np.ndarray) -> str:
+        started = time.monotonic()
+        text = self._recognize(audio)
+        log.info("Transcription en %.2f s", time.monotonic() - started)  # jamais le texte
+        return clean_transcript(text)
+
+    def transcribe_ambient(self, audio: np.ndarray) -> str:
+        return drop_noise(self._recognize(audio))
+
+    def _recognize(self, audio: np.ndarray) -> str:
         if len(audio) < MIN_SECONDS * 16_000:
             return ""
         # Quasi-silence : Whisper inventerait une phrase (souvent un mot de
@@ -138,15 +155,12 @@ class WhisperTranscriber(Transcriber):
         if float(np.sqrt(np.mean(np.square(audio, dtype=np.float64)))) < MIN_RMS:
             return ""
         model = self._load()
-        started = time.monotonic()
         sound = audio.astype(np.float32)
         try:
-            text = self._recognize_with_prompt(model.asr, sound)
+            return self._recognize_with_prompt(model.asr, sound)
         except Exception as exc:  # onnx-asr a changé : reconnaissance simple
             log.warning("Reconnaissance guidée indisponible (%s)", type(exc).__name__)
-            text = model.recognize(sound, language=self.fallback_language())
-        log.info("Transcription en %.2f s", time.monotonic() - started)  # jamais le texte
-        return clean_transcript(text)
+            return model.recognize(sound, language=self.fallback_language())
 
     def _recognize_with_prompt(self, asr, sound: np.ndarray) -> str:
         """Whisper avec la phrase d'exemple et une langue limitée au français et à l'anglais.
