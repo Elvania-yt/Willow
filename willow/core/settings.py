@@ -88,6 +88,7 @@ SCHEMA: tuple[Setting, ...] = (
     # Écoute permanente (« Willow, … ») : jamais synchronisée, pour qu'un PC n'ouvre
     # jamais le micro d'un autre.
     Setting("voice.wake", False, synced=False),
+    Setting("voice.pause_fullscreen", True, synced=True),
     Setting("voice.speak", True, synced=True),
     Setting("voice.sounds", True, synced=True),
     Setting("voice.fr_voice", "fr_FR-siwis-medium", synced=True,

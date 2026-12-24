@@ -79,6 +79,11 @@ def never_launch_anything(monkeypatch):
         monkeypatch.setattr(window_control, name, forbidden)
     monkeypatch.setattr(window_control, "list_windows", lambda include_minimized=True: [])
 
+    # Plein écran : ne pas regarder le vrai écran (l'utilisateur peut être en jeu).
+    from willow.services import fullscreen
+
+    monkeypatch.setattr(fullscreen, "is_fullscreen", lambda: False)
+
     # Installation (V3) : jamais de vrai raccourci, registre, lancement ni effacement.
     from willow.core.install import System
 

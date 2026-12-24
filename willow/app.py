@@ -24,6 +24,7 @@ from willow.core.single_instance import SingleInstance, instance_name
 from willow.core.state import StateController
 from willow.plugins import create_plugins
 from willow.plugins.base import PluginContext, Response, ResponseKind
+from willow.services import fullscreen
 from willow.ui.account import AccountService
 from willow.ui.command_bar import CommandBar
 from willow.ui.command_runner import CommandRunner
@@ -43,6 +44,7 @@ log = logging.getLogger("willow.app")
 DEFAULT_HOTKEY = "ctrl+alt+space"
 # Barre ouverte par « Willow » sans prendre le clavier : elle se referme seule.
 WAKE_BAR_SECONDS = 12
+FULLSCREEN_CHECK_MS = 2000
 WAKE_QUESTION_SECONDS = 120  # une question reste affichée, le temps qu'elle expire
 MAX_VOICE_RETRIES = 2  # réponse pas claire : Willow redemande au plus deux fois
 
@@ -77,6 +79,7 @@ class WillowApp:
         self._question_tries = 0
         self._listen_after_speech = False
         self._woken_alone = False  # « Willow » dit seul : on attend la commande
+        self._fullscreen = False  # jeu, film… : l'écoute permanente attend
         self._closing = False  # Willow s'éteint : le micro ne se rouvre plus
         self._bar_idle = 0  # secondes sans rien, barre ouverte par « Willow »
 
@@ -177,6 +180,9 @@ class WillowApp:
         self.wake_bar_timer = QTimer(self.qt_app)
         self.wake_bar_timer.setInterval(1000)
         self.wake_bar_timer.timeout.connect(self._on_wake_bar_tick)
+        self.fullscreen_timer = QTimer(self.qt_app)
+        self.fullscreen_timer.setInterval(FULLSCREEN_CHECK_MS)
+        self.fullscreen_timer.timeout.connect(self._check_fullscreen)
         # Un seul téléchargeur : lancé dans l'assistant, il se suit dans le panneau.
         self.updater = UpdateService(self.settings, parent=self.qt_app)
         self.updater.found.connect(self._on_update_found)
@@ -244,6 +250,7 @@ class WillowApp:
         self.account.stop()
         self._closing = True  # une réponse parlée qui finit ne relance pas l'écoute
         self.wake_bar_timer.stop()
+        self.fullscreen_timer.stop()
         self.wake.stop()
         self.voice.shutdown()
         self.runner.wait(2000)
@@ -335,9 +342,29 @@ class WillowApp:
         return (not self._closing and self.settings.get("voice.wake")
                 and self.settings.get("general.first_run_done")
                 and self.voice_enabled() and not self.state.is_paused
+                and not self._fullscreen
                 and self.voice.state is VoiceState.IDLE)
 
+    def _watch_fullscreen(self) -> None:
+        """Surveille l'écran seulement si l'écoute permanente en dépend."""
+        if (not self._closing and self.settings.get("voice.wake")
+                and self.settings.get("voice.pause_fullscreen")):
+            if not self.fullscreen_timer.isActive():
+                self.fullscreen_timer.start()
+                self._fullscreen = fullscreen.is_fullscreen()  # avant d'ouvrir le micro
+        else:
+            self.fullscreen_timer.stop()
+            self._fullscreen = False
+
+    def _check_fullscreen(self) -> None:
+        full = fullscreen.is_fullscreen()
+        if full != self._fullscreen:
+            self._fullscreen = full
+            log.info("Plein écran : %s", "oui" if full else "non")
+            self._sync_wake()
+
     def _sync_wake(self) -> None:
+        self._watch_fullscreen()
         if self._wake_wanted():
             self.wake.start()
         else:
@@ -633,7 +660,7 @@ class WillowApp:
                 self.voice.warm_up()
             self._sync_wake()
             return
-        elif key in ("voice.wake", "general.first_run_done"):
+        elif key in ("voice.wake", "voice.pause_fullscreen", "general.first_run_done"):
             self._sync_wake()
             return
         elif key == "voice.microphone":
