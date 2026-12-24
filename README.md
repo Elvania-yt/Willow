@@ -2,7 +2,7 @@
 
 Willow est un assistant pour Windows. Tu lui parles ou tu lui écris une commande, et il ouvre tes applis, trouve tes fichiers, pilote le PC, donne l'heure et te rappelle des choses. Tout reste sur ton PC.
 
-Version 3.0 : les commandes se disent à voix haute (après le raccourci) ou se tapent au clavier. Tu peux créer tes propres raccourcis (« quand je dis mode jeu, ouvre Steam ») et des routines de plusieurs étapes. Willow s'installe en une ligne, sans droits administrateur, et se met à jour tout seul après ton accord. Le mot d'éveil « Willow », pour parler sans toucher au clavier, viendra plus tard.
+Version 3.1 : les commandes se disent à voix haute, après le raccourci ou en appelant Willow par son nom (« Willow, ouvre Spotify »), ou se tapent au clavier. Tu peux créer tes propres raccourcis (« quand je dis mode jeu, ouvre Steam ») et des routines de plusieurs étapes. Willow s'installe en une ligne, sans droits administrateur, et se met à jour tout seul après ton accord.
 
 ## Installer Willow
 
@@ -26,6 +26,16 @@ Au premier lancement, un assistant demande la langue, le raccourci, le démarrag
 - **Clic droit sur la feuille** : ouvre la barre, les réglages, ou quitte Willow.
 
 Quand une commande réussit, Willow ne dit rien et fait l'action. Il répond seulement aux questions et en cas de problème. Si tu lui as parlé, il répond à voix haute ; si tu as écrit, il répond par écrit.
+
+## Appeler Willow par son nom
+
+Par défaut, Willow n'écoute qu'après le raccourci. Pour lui parler sans toucher au clavier, choisis **Toujours à l'écoute** dans Réglages → Voix → Mode d'écoute.
+
+- **D'une traite** : « Willow, ouvre Spotify », « Willow, quelle heure est-il ? ». Tes raccourcis perso marchent aussi.
+- **En deux temps** : « Willow », puis ta commande. Tu peux enchaîner sans attendre.
+- La barre s'ouvre sans te prendre le clavier, et se referme toute seule.
+- Willow n'écoute pas son nom quand il parle, quand il est en pause, ni pendant un jeu ou un film en plein écran (réglable). Le raccourci marche toujours en plein écran.
+- Après « Willow », une phrase qu'il ne comprend pas est ignorée sans message : sinon, il réagirait à des conversations ordinaires.
 
 ## Ce que Willow sait faire
 
@@ -55,7 +65,7 @@ Quelques détails :
 
 Ouvre les réglages par le clic droit sur la feuille, ou tape « ouvre les réglages ».
 
-- **Voix** : modèles de la voix (téléchargement), mode d'écoute (raccourci ou texte seulement), sons d'écoute, micro et son test, réponses parlées, voix française (Siwis ou Tom), vitesse, et un bouton pour écouter un exemple.
+- **Voix** : modèles de la voix (téléchargement), mode d'écoute (raccourci, toujours à l'écoute ou texte seulement), sons d'écoute, mot d'éveil (sensibilité, pause en plein écran, signal : animation, son, « Oui ? »), micro et son test, réponses parlées, voix française (Siwis ou Tom), vitesse, et un bouton pour écouter un exemple.
 - **Raccourcis perso** : la liste de tes raccourcis, avec Ajouter, Modifier et Supprimer. Dans la fenêtre d'un raccourci : son nom, ses phrases (une par ligne) et ses étapes (commandes ou attentes, à remettre dans l'ordre avec les flèches). « Tester » montre ce que Willow comprend de chaque étape, sans rien lancer.
 - **Général** : langue, raccourci, démarrage avec Windows et bouton pour éteindre Willow. Le démarrage avec Windows peut être différé (30 s par défaut), immédiat ou désactivé.
 - **Personnalité** : ton sobre, majordome ou décontracté.
@@ -67,7 +77,7 @@ Ouvre les réglages par le clic droit sur la feuille, ou tape « ouvre les régl
 
 - Willow n'envoie rien sur Internet, sauf une question à GitHub, au plus une fois par jour : « y a-t-il une nouvelle version ? ». Rien de personnel n'y est joint, et ça se coupe dans Réglages → Aide. Une mise à jour ne se télécharge que si tu cliques sur « Installer ». Les sites que tu lui demandes d'ouvrir s'ouvrent dans ton navigateur.
 - La voix marche sans Internet. Seul le téléchargement des modèles (environ 440 Mo, une seule fois, quand tu cliques sur « Télécharger ») passe par Internet, depuis Hugging Face.
-- Le micro n'est ouvert que pendant une écoute. Le son n'est jamais enregistré, ni sur le disque ni dans le journal.
+- Le micro n'est ouvert que pendant une écoute, sauf si tu choisis « Toujours à l'écoute » : il reste alors ouvert (Windows affiche son icône), et ce qui ne s'adresse pas à Willow est oublié aussitôt. Ce choix ne vaut que pour ce PC. Le son n'est jamais enregistré, ni sur le disque ni dans le journal.
 - Ses données sont dans `%APPDATA%\Willow` :
   - `settings.json` pour les réglages ;
   - `willow.db` pour les rappels, l'historique et l'apprentissage ;
@@ -80,6 +90,8 @@ Ouvre les réglages par le clic droit sur la feuille, ou tape « ouvre les régl
 - **Une appli récemment installée n'est pas trouvée** : quand Willow ne trouve rien, il relit la liste des applis installées (au plus une fois toutes les 10 minutes). Réessaie un peu plus tard, ou relance Willow.
 - **Un fichier n'est pas trouvé** : Willow utilise l'index de recherche de Windows, qui couvre surtout tes dossiers perso. Pour chercher ailleurs, ajoute « partout » à ta commande.
 - **Willow ne m'entend pas** : vérifie le micro choisi dans Réglages → Voix, et fais « Tester » (la barre doit bouger quand tu parles). Si les modèles ne sont pas installés, le raccourci ouvre seulement la barre de texte.
+- **Willow ne répond pas à son nom** : vérifie que le mode « Toujours à l'écoute » est choisi, que Willow n'est pas en pause et qu'aucune appli n'est en plein écran. Fais une petite pause après ta phrase, il répond une à deux secondes plus tard. Sinon, monte la sensibilité. « Éteins l'ordinateur » est parfois mal entendu : essaie « éteins le PC ».
+- **Willow réagit pour rien** : baisse la sensibilité.
 - **Un raccourci ne marche pas** : ouvre Réglages → Raccourcis perso, modifie-le et clique sur « Tester » : une étape marquée ✗ n'est pas comprise. Pendant une attente, Willow finit la routine avant de traiter une autre commande.
 - **Willow comprend mal** : parle normalement, après le petit son. Vérifie aussi le volume du micro dans Windows (Paramètres → Système → Son → Entrée) : Willow amplifie un micro faible, mais un bon réglage aide. Tu peux toujours taper la commande à la place.
 - **Signaler un problème** : Réglages → Aide → Signaler. Joins le fichier `willow.log` à l'e-mail.

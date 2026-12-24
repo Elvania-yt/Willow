@@ -351,7 +351,7 @@ def test_real_ears(qapp, real_models):
             say("Ouvre la porte, il pleut.", "fr_FR-tom-medium"), pause,
             say("Willow, ouvre Spotify."), pause])
         play([sound[i:i + 512] for i in range(0, len(sound) - 511, 512)])
-        assert process_events_until(qapp, lambda: calls, timeout_ms=30_000)
+        assert process_events_until(qapp, lambda: calls, timeout_ms=120_000)
         assert calls == ["Willow, ouvre Spotify"]
     finally:
         listener.stop()

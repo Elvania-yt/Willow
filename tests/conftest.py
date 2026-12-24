@@ -2,6 +2,7 @@
 
 import logging
 import os
+import platform
 import sys
 import threading
 
@@ -11,6 +12,10 @@ from willow.core.paths import ENV_OVERRIDE
 
 # Les tests d'interface tournent sans afficher de fenêtre.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+# Sur un PC très chargé, Python lance « ver » pour lire la version de Windows, ce que
+# never_launch_anything interdit. Lue ici une fois pour toutes, elle reste en mémoire.
+platform.platform()
 
 
 @pytest.fixture(scope="session")

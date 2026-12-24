@@ -6,7 +6,7 @@ Ce fichier guide Claude Code sur le projet Willow. La spec complète est dans `d
 
 Willow est un assistant pour Windows 10/11 (style Jarvis) qui ouvre des applis, trouve des fichiers et pilote le PC, par écrit (V1) puis à la voix (V1.5). Il est destiné à son créateur et à quelques proches, chacun sur son PC. Textes de l'interface en français et en anglais.
 
-**Fait : V1, V1.5 (sans le mot d'éveil), V2, V3.** En cours : **le mot d'éveil « Willow »** (prévu comme 1.6, il sortira en **3.1.0**), abandonné le 23/12/2026 puis **repris le 24/12/2026** (décision du propriétaire), sans modèle à entraîner. La V4 (compte et synchronisation) attend, arrêtée après son étape 3. Pas encore de compte, de synchronisation (V4), d'IA ni de MCP (V5) : seulement leurs points d'accroche (interface du cerveau, module de réglages synchronisables).
+**Fait : V1, V1.5, V2, V3, et le mot d'éveil « Willow » (3.1.0, prévu comme 1.6),** sans modèle à entraîner : abandonné le 23/12/2026, repris le 24/12/2026 (décisions du propriétaire). Prochaine version : la V4 (compte et synchronisation), arrêtée après son étape 3. Pas encore de compte, de synchronisation (V4), d'IA ni de MCP (V5) : seulement leurs points d'accroche (interface du cerveau, module de réglages synchronisables).
 
 ## Principes (non négociables)
 
@@ -159,7 +159,9 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 - Pas d'openWakeWord ni d'entraînement, aucune dépendance ni modèle en plus : le détecteur de parole attend une phrase, Whisper la transcrit, et elle n'est gardée que si elle commence par « Willow ».
 - Version **3.1.0** : une « 1.6 » ne serait jamais proposée aux Willow en 3.0.2.
 - Plan en 6 étapes : 1 reconnaissance de « Willow » · 2 écoute permanente · 3 pause en plein écran · 4 réglages (activation, sensibilité, signal de réveil) · 5 essai avec la voix du propriétaire · 6 finitions (recette, guide, 3.1.0).
-- État : étapes 1 à 4 faites, **jamais essayées au vrai micro** (étape 5, par le propriétaire). Réglage `voice.wake` : faux par défaut, **jamais synchronisé** (un PC n'ouvre pas le micro d'un autre).
+- État : **3.1 terminée (3.1.0, 24/12/2026), pas encore publiée.** Essai au vrai micro par le propriétaire le 24/12/2026 (version de développement, environ 5 minutes) : 10 appels au journal, tous compris, plein écran vérifié, aucun ajustement demandé. Un essai plus long, pour les réactions pour rien, reste à faire. `tests/test_v31_acceptance.py` passe les commandes V1 après « Willow » (FR et EN, voix de synthèse) et une conversation qui ne déclenche rien.
+- Limite connue : « Willow, éteins l'ordinateur » peut être entendu « Willow est un ordinateur ». Ne pas le corriger : une phrase ordinaire ne doit jamais proposer d'éteindre le PC.
+- Réglage `voice.wake` : faux par défaut, **jamais synchronisé** (un PC n'ouvre pas le micro d'un autre).
 - Mode d'écoute du panneau et de l'assistant : raccourci / toujours à l'écoute / texte seulement. Il est rangé dans deux réglages, `voice.mode` (synchronisé) et `voice.wake` : toujours passer par `listen_mode()` et `set_listen_mode()` (`voice/wake.py`).
 - Plein écran (`services/fullscreen.py`, `voice.pause_fullscreen`, oui par défaut) : regardé toutes les 2 s, et seulement en écoute permanente. Seule la fenêtre au premier plan compte ; ni titre ni nom d'appli lus. Le raccourci marche toujours. `conftest.py` remplace `is_fullscreen`.
 - Sensibilité (`voice.wake_sensitivity`, propre au PC), liste à 3 niveaux au lieu du curseur du cahier des charges : basse = nom net seulement ; moyenne = erreurs de transcription connues aussi ; haute = tout premier mot ressemblant. Un nom pas net exige toujours une commande derrière.
