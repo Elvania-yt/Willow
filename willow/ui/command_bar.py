@@ -118,16 +118,24 @@ class CommandBar(QWidget):
 
     # --- Ouverture et fermeture ---------------------------------------------
 
-    def open(self) -> None:
-        """Ouvre la barre vide, sur l'écran de la souris."""
+    def open(self, activate: bool = True) -> None:
+        """Ouvre la barre vide, sur l'écran de la souris.
+
+        activate=False : sans prendre le clavier (ouverte par « Willow », pendant
+        que l'utilisateur écrit peut-être ailleurs)."""
         self.stop_listening()
         self.edit.clear()
         self.clear_response()
         self._history_index = len(self._history)
         self._was_active = False
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, not activate)
         self.show()
         self._reposition()
         self.raise_()
+        if activate:
+            self.take_focus()
+
+    def take_focus(self) -> None:
         self.activateWindow()
         self._force_foreground()
         self.edit.setFocus()

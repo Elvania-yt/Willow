@@ -85,6 +85,9 @@ SCHEMA: tuple[Setting, ...] = (
     # Voix (V1.5). Le micro choisi est propre à la machine.
     Setting("voice.mode", "hotkey", synced=True, choices=("hotkey", "text")),
     Setting("voice.microphone", "", synced=False),
+    # Écoute permanente (« Willow, … ») : jamais synchronisée, pour qu'un PC n'ouvre
+    # jamais le micro d'un autre.
+    Setting("voice.wake", False, synced=False),
     Setting("voice.speak", True, synced=True),
     Setting("voice.sounds", True, synced=True),
     Setting("voice.fr_voice", "fr_FR-siwis-medium", synced=True,

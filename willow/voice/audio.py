@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import math
+import queue
 import threading
 from dataclasses import dataclass
 from typing import Callable
@@ -81,19 +82,31 @@ def level(frame: np.ndarray) -> float:
     return max(0.0, min(1.0, (db + 60) / 50))  # -60 dB → 0, -10 dB → 1
 
 
-def boost_quiet(sound: np.ndarray) -> np.ndarray:
+def boost_quiet(sound: np.ndarray, log_level: int = logging.INFO) -> np.ndarray:
     """Amplifie une phrase trop faible pour être transcrite. À n'appeler que sur
     de la parole confirmée par le détecteur, jamais sur du simple bruit."""
     rms = float(np.sqrt(np.mean(np.square(sound, dtype=np.float64)))) if len(sound) else 0.0
     if rms <= 0 or rms >= QUIET_RMS:
         return sound
     gain = min(QUIET_RMS / rms, MAX_GAIN)
-    log.info("Micro très faible : son amplifié (%.0f dB)", 20 * math.log10(gain))
+    log.log(log_level, "Micro très faible : son amplifié (%.0f dB)", 20 * math.log10(gain))
     return np.clip(sound * gain, -1.0, 1.0).astype(np.float32)
 
 
 class MicrophoneError(Exception):
     pass
+
+
+@dataclass
+class MicSource:
+    """Un micro déjà ouvert et les blocs qu'il a captés : passé de l'écoute permanente
+    à l'écoute d'une phrase, sans perdre le début de la commande."""
+
+    mic: Microphone
+    frames: queue.Queue
+
+    def close(self) -> None:
+        self.mic.stop()
 
 
 class Microphone:

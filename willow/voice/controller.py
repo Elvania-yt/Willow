@@ -1,7 +1,8 @@
 """Chef d'orchestre de la voix : écouter une phrase, la transcrire, parler.
 
-Le micro n'est ouvert que pendant une écoute demandée (raccourci), jamais
-pendant que Willow parle. Le son reste en mémoire : rien sur le disque, rien
+Le micro n'est ouvert que pendant une écoute demandée (raccourci, ou « Willow »
+si l'écoute permanente est activée : wake_listener.py), jamais pendant que
+Willow parle. Le son reste en mémoire : rien sur le disque, rien
 dans le journal (seulement des durées).
 
 Tout le travail lourd tourne dans des threads ; les résultats arrivent dans le
@@ -26,6 +27,8 @@ from willow.voice.earcons import Earcon, Earcons, duration
 from willow.voice.stt import Transcriber, WhisperTranscriber
 from willow.voice.tts import Speaker
 from willow.voice.vad import Phase, SileroVad, UtteranceDetector
+from willow.voice.wake import WakeMatcher
+from willow.voice.wake_listener import WakeListener
 
 log = logging.getLogger("willow.voice")
 
@@ -58,6 +61,8 @@ class VoiceController(QObject):
         self._language = language
         self._mic_factory = mic_factory
         self._vad_factory = vad_factory or self._silero
+        # L'écoute permanente a son propre détecteur : il garde un état entre les blocs.
+        self._wake_vad_factory = vad_factory or new_silero
         self._ready = ready
         self._earcons = earcons
         self._lock = threading.Lock()
@@ -102,7 +107,7 @@ class VoiceController(QObject):
 
     def _silero(self):
         if self._vad is None:
-            self._vad = SileroVad(str(models.file_path(models.SILERO_VAD, "silero_vad.onnx")))
+            self._vad = new_silero()
         return self._vad
 
     def warm_up(self) -> None:
@@ -118,30 +123,48 @@ class VoiceController(QObject):
 
         threading.Thread(target=work, name="voice-warmup", daemon=True).start()
 
+    def wake_listener(self, matcher: WakeMatcher) -> WakeListener:
+        """L'écoute permanente, avec le même micro et la même transcription."""
+        return WakeListener(self.transcriber, matcher, self._microphone_name,
+                            self._mic_factory, self._wake_vad_factory, parent=self.parent())
+
     # --- Écoute ---------------------------------------------------------------
 
-    def listen(self) -> bool:
-        """Ouvre le micro et attend une phrase. False si c'est impossible."""
+    def listen(self, source: audio.MicSource | None = None) -> bool:
+        """Ouvre le micro et attend une phrase. False si c'est impossible.
+
+        source : micro déjà ouvert par l'écoute permanente (« Willow » vient d'être
+        dit, la commande est peut-être déjà en train de l'être)."""
         self.stop_speaking()  # Willow se tait quand on lui reparle
         generation = self._next_generation()
         self._close_mic()
         if not self._ready():
+            if source is not None:
+                source.close()
             self._set_state(generation, VoiceState.IDLE)
             self.failed.emit("voice.not_installed")
             return False
 
-        frames: queue.Queue = queue.Queue()
+        frames: queue.Queue = source.frames if source is not None else queue.Queue()
+        mic = source.mic if source is not None else None
         try:
             vad = self._vad_factory()
-            mic = self._mic_factory(self._microphone_name(), frames.put)
+            if mic is None:
+                mic = self._mic_factory(self._microphone_name(), frames.put)
             with self._lock:
-                if not self._current(generation):
-                    return False
-                self._mic = mic
-            mic.start()
+                replaced = not self._current(generation)
+                if not replaced:
+                    self._mic = mic
+            if replaced:
+                mic.stop()
+                return False
+            if source is None:
+                mic.start()
         except Exception as exc:
             log.error("Micro impossible à ouvrir (%s)", type(exc).__name__)
             self._close_mic()
+            if source is not None:
+                source.close()
             self._set_state(generation, VoiceState.IDLE)
             self.failed.emit("voice.mic_error")
             return False
@@ -149,7 +172,8 @@ class VoiceController(QObject):
         log.info("Écoute")
         # Son « je t'écoute » : ses blocs ne comptent pas comme de la parole.
         skip = 0
-        if self._play(Earcon.LISTEN):
+        # Micro transmis : la commande est peut-être déjà commencée, on garde tout.
+        if self._play(Earcon.LISTEN) and source is None:
             skip = int((duration(Earcon.LISTEN) + 0.06) * audio.SAMPLE_RATE / audio.FRAME) + 1
         self._set_state(generation, VoiceState.LISTENING)
         threading.Thread(target=self._listen_worker, args=(generation, vad, frames, skip),
@@ -268,6 +292,10 @@ class VoiceController(QObject):
         self._next_generation()
         self._close_mic()
         self.speaker.stop()
+
+
+def new_silero() -> SileroVad:
+    return SileroVad(str(models.file_path(models.SILERO_VAD, "silero_vad.onnx")))
 
 
 def create_controller(settings, translator) -> VoiceController:

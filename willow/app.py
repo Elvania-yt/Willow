@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 from willow import __version__
 from willow.core.activation import ActivationServer, notify_running_instance
 from willow.core import autostart, forbidden
-from willow.core.dispatcher import Dispatcher
+from willow.core.dispatcher import NO, YES, Dispatcher
 from willow.core.history import History
 from willow.core.shortcut_check import ShortcutChecker
 from willow.core.shortcuts import ShortcutBook
@@ -36,10 +36,14 @@ from willow.ui.voice_tools import ModelDownloader
 from willow.voice.controller import VoiceController, VoiceState, create_controller
 from willow.voice.dialog import DialogReplies, Reply
 from willow.voice.tts import spoken_text
+from willow.voice.wake import WakeMatcher
 
 log = logging.getLogger("willow.app")
 
 DEFAULT_HOTKEY = "ctrl+alt+space"
+# Barre ouverte par « Willow » sans prendre le clavier : elle se referme seule.
+WAKE_BAR_SECONDS = 12
+WAKE_QUESTION_SECONDS = 120  # une question reste affichée, le temps qu'elle expire
 MAX_VOICE_RETRIES = 2  # réponse pas claire : Willow redemande au plus deux fois
 
 
@@ -72,6 +76,9 @@ class WillowApp:
         self._question: Response | None = None  # question posée à l'oral (oui/non, choix)
         self._question_tries = 0
         self._listen_after_speech = False
+        self._woken_alone = False  # « Willow » dit seul : on attend la commande
+        self._closing = False  # Willow s'éteint : le micro ne se rouvre plus
+        self._bar_idle = 0  # secondes sans rien, barre ouverte par « Willow »
 
     def run(self) -> int:
         self.settings = Settings.load(settings_path())
@@ -164,6 +171,12 @@ class WillowApp:
         self.state.changed.connect(lambda _s: self._mute_if_paused())
         if self.voice_enabled():
             self.voice.warm_up()
+        self.wake = self.voice.wake_listener(
+            WakeMatcher(self._is_wake_command, lambda: self._question is not None))
+        self.wake.called.connect(self._on_wake)
+        self.wake_bar_timer = QTimer(self.qt_app)
+        self.wake_bar_timer.setInterval(1000)
+        self.wake_bar_timer.timeout.connect(self._on_wake_bar_tick)
         # Un seul téléchargeur : lancé dans l'assistant, il se suit dans le panneau.
         self.updater = UpdateService(self.settings, parent=self.qt_app)
         self.updater.found.connect(self._on_update_found)
@@ -196,6 +209,7 @@ class WillowApp:
         self.server = ActivationServer(name)
         self.server.activated.connect(self.bar.open)
         self.server.quit_requested.connect(self.quit)
+        self._sync_wake()
 
     def _on_update_found(self, version: str) -> None:
         self._show_notification(self.translator.tr("updates.found", version=version))
@@ -228,6 +242,9 @@ class WillowApp:
         self.downloader.cancel()  # le fichier .part est jeté, le prochain essai repart de zéro
         self.updater.cancel()
         self.account.stop()
+        self._closing = True  # une réponse parlée qui finit ne relance pas l'écoute
+        self.wake_bar_timer.stop()
+        self.wake.stop()
         self.voice.shutdown()
         self.runner.wait(2000)
         for plugin in self.dispatcher.ctx.plugins:
@@ -274,6 +291,7 @@ class WillowApp:
             self._open_bar_and_listen()
         elif self.voice_enabled() and not self.bar.is_listening:
             # Barre déjà ouverte (une question affichée) : on y répond de vive voix.
+            self.bar.take_focus()  # ouverte par « Willow », elle n'avait pas le clavier
             self.start_listening()
         else:
             self.bar.hide()
@@ -289,6 +307,7 @@ class WillowApp:
         if result or not self.voice.available():
             return
         self.voice.warm_up()
+        self._sync_wake()
         if self.settings.get("voice.mode") != "text":
             current = self.hotkey.current
             combo = hotkey_label(current, self.translator) if current else "?"
@@ -299,14 +318,74 @@ class WillowApp:
         (sinon le raccourci ouvre simplement la barre de texte)."""
         return self.settings.get("voice.mode") != "text" and self.voice.available()
 
-    def start_listening(self) -> None:
+    def start_listening(self, source=None) -> None:
         if self.state.is_paused:
+            if source is not None:
+                source.close()
             return  # en pause, le micro reste fermé
         self.bar.show_listening()
-        if not self.voice.listen():
+        if not self.voice.listen(source):
             self.bar.stop_listening()
 
+    # --- Écoute permanente (« Willow, … ») ---------------------------------------
+
+    def _wake_wanted(self) -> bool:
+        """Le micro n'attend « Willow » que si on l'a demandé, hors pause, et jamais
+        pendant que Willow parle ou écoute déjà une phrase."""
+        return (not self._closing and self.settings.get("voice.wake")
+                and self.settings.get("general.first_run_done")
+                and self.voice_enabled() and not self.state.is_paused
+                and self.voice.state is VoiceState.IDLE)
+
+    def _sync_wake(self) -> None:
+        if self._wake_wanted():
+            self.wake.start()
+        else:
+            self.wake.stop()
+
+    def _is_wake_command(self, text: str) -> bool:
+        """Vraie commande ou raccourci perso ? N'exécute rien (thread de l'écoute)."""
+        if self.dispatcher.shortcuts is not None and self.dispatcher.shortcuts.match(text)[0]:
+            return True
+        result = self.dispatcher.brain.parse(text)
+        # « Willow, oui » sans question posée ne veut rien dire.
+        return result.understood and result.intent not in (YES, NO)
+
+    def _on_wake(self, text: str, boosted: bool) -> None:
+        source = self.wake.take() if not text else None
+        if not self._wake_wanted() or (not text and source is None):
+            if source is not None:
+                source.close()
+            return  # raccourci, pause ou réglage changé entre-temps
+        log.info("Willow appelé (%s)", "commande" if text else "nom seul")
+        if not self.bar.isVisible():
+            self.bar.open(activate=False)
+            self._bar_idle = 0
+            self.wake_bar_timer.start()
+        if text:
+            self.voice.last_was_boosted = boosted
+            self._on_heard(text)
+        else:
+            self._woken_alone = True
+            self.start_listening(source)
+
+    def _on_wake_bar_tick(self) -> None:
+        if not self.bar.isVisible() or self.bar.isActiveWindow():
+            self.wake_bar_timer.stop()  # fermée, ou reprise en main d'un clic
+            return
+        if self.voice.state is not VoiceState.IDLE or self.bar.edit.isReadOnly():
+            self._bar_idle = 0  # Willow parle, écoute ou travaille
+            return
+        self._bar_idle += 1
+        limit = WAKE_BAR_SECONDS if self._question is None else WAKE_QUESTION_SECONDS
+        if self._bar_idle >= limit:
+            self.bar.hide()
+
     def _on_voice_state(self, state: VoiceState) -> None:
+        self._react_to_voice_state(state)
+        self._sync_wake()
+
+    def _react_to_voice_state(self, state: VoiceState) -> None:
         if state is VoiceState.TRANSCRIBING:
             self.bar.show_transcribing()
         elif state is VoiceState.IDLE:
@@ -321,6 +400,7 @@ class WillowApp:
     def _on_heard(self, text: str) -> None:
         if not self.bar.isVisible() or self.state.is_paused:
             return  # barre refermée entre-temps : on n'exécute rien
+        self._woken_alone = False
         self.bar.show_heard(text)
         self._spoken_turn = True
         question, self._question = self._question, None
@@ -400,9 +480,14 @@ class WillowApp:
 
     def _on_voice_failed(self, key: str) -> None:
         self.bar.stop_listening()
+        woken, self._woken_alone = self._woken_alone, False
         if not self.bar.isVisible():
             return
         question = self._question
+        if (woken and key == "voice.no_speech" and question is None
+                and self.wake_bar_timer.isActive()):
+            self.bar.hide()  # « Willow » entendu à tort, ou plus rien à dire : discret
+            return
         if question is not None and key == "voice.no_speech":
             # Silence pendant une question : elle reste affichée (boutons, raccourci).
             self._show_question(question, f"{self.translator.tr(key)}\n{question.text}")
@@ -418,6 +503,7 @@ class WillowApp:
         self._question = None
         self._question_tries = 0
         self._listen_after_speech = False
+        self._woken_alone = False
 
     def _on_typing(self) -> None:
         self._listen_after_speech = False
@@ -427,6 +513,7 @@ class WillowApp:
         self.voice.stop_speaking()
 
     def _on_bar_closed(self) -> None:
+        self.wake_bar_timer.stop()
         self._forget_question()
         self.voice.cancel()
         self.voice.stop_speaking()
@@ -436,6 +523,7 @@ class WillowApp:
             self._listen_after_speech = False
             self.voice.cancel()
             self.voice.stop_speaking()
+        self._sync_wake()
 
     def _on_typed(self, text: str) -> None:
         self._typed(self.runner.submit, text)
@@ -543,6 +631,14 @@ class WillowApp:
                 self.voice.cancel()
             else:
                 self.voice.warm_up()
+            self._sync_wake()
+            return
+        elif key in ("voice.wake", "general.first_run_done"):
+            self._sync_wake()
+            return
+        elif key == "voice.microphone":
+            self.wake.stop()  # rouvert avec le nouveau micro
+            self._sync_wake()
             return
         elif key == forbidden.SETTING:
             self._safely(self.history.purge_forbidden, "oubli des dossiers interdits")
