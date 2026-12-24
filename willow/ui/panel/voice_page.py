@@ -16,6 +16,7 @@ from willow.ui.fluent import FluentIcon, ProgressBar
 from willow.ui.panel.cards import ButtonCard, ComboCard, SettingsPage, SwitchCard
 from willow.ui.voice_tools import MicLevelTest, ModelDownloader
 from willow.voice import audio, models
+from willow.voice.wake import LISTEN_MODES, listen_mode, set_listen_mode
 
 log = logging.getLogger("willow.panel")
 
@@ -58,9 +59,9 @@ class VoicePage(SettingsPage):
 
         self.mode_card = ComboCard(
             FluentIcon.MICROPHONE, tr("panel.voice.mode"), tr("panel.voice.mode.desc"),
-            [(tr("panel.voice.mode.hotkey"), "hotkey", True),
-             (tr("panel.voice.mode.text"), "text", True)],
-            settings.get("voice.mode"), lambda v: settings.set("voice.mode", v))
+            [(tr(f"panel.voice.mode.{key}"), key, True) for key in LISTEN_MODES],
+            listen_mode(settings), self._set_mode)
+        self._build_wake_cards()
 
         current_mic = settings.get("voice.microphone")
         names = self._microphone_names(microphones)
@@ -105,9 +106,45 @@ class VoicePage(SettingsPage):
         self.preview_card.setEnabled(voice is not None)
 
         self.add_group(tr("panel.voice"), [self.models_card, self.mode_card, self.sounds_card])
+        self.add_group(tr("panel.voice.wake"), self.wake_cards)
         self.add_group(tr("panel.voice.mic"), [self.mic_card, self.mic_test_card])
         self.add_group(tr("panel.voice.speak"), [self.speak_card, self.voice_card,
                                                  self.speed_card, self.preview_card])
+
+    # --- Écoute permanente ---------------------------------------------------------
+
+    def _build_wake_cards(self) -> None:
+        tr, settings = self._tr.tr, self._settings
+
+        def switch(icon, name: str) -> SwitchCard:
+            key = f"voice.{name}"
+            return SwitchCard(icon, tr(f"panel.voice.{name}"), tr(f"panel.voice.{name}.desc"),
+                              bool(settings.get(key)), lambda v: settings.set(key, v),
+                              tr("panel.on"), tr("panel.off"))
+
+        self.sensitivity_card = ComboCard(
+            FluentIcon.MICROPHONE, tr("panel.voice.wake_sensitivity"),
+            tr("panel.voice.wake_sensitivity.desc"),
+            [(tr(f"panel.voice.wake_sensitivity.{level}"), level, True)
+             for level in ("low", "medium", "high")],
+            settings.get("voice.wake_sensitivity"),
+            lambda v: settings.set("voice.wake_sensitivity", v))
+        self.fullscreen_card = switch(FluentIcon.FULL_SCREEN, "pause_fullscreen")
+        self.wake_animation_card = switch(FluentIcon.BRUSH, "wake_animation")
+        self.wake_sound_card = switch(FluentIcon.RINGER, "wake_sound")
+        self.wake_reply_card = switch(FluentIcon.CHAT, "wake_reply")
+        self.wake_cards = [self.sensitivity_card, self.fullscreen_card, self.wake_animation_card,
+                           self.wake_sound_card, self.wake_reply_card]
+        self._enable_wake_cards()
+
+    def _set_mode(self, mode: str) -> None:
+        set_listen_mode(self._settings, mode)
+        self._enable_wake_cards()
+
+    def _enable_wake_cards(self) -> None:
+        """Grisés tant que Willow n'est pas toujours à l'écoute : ils ne servent qu'à ça."""
+        for card in self.wake_cards:
+            card.setEnabled(listen_mode(self._settings) == "wake")
 
     @staticmethod
     def _microphone_names(microphones) -> list[str]:

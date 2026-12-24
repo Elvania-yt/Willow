@@ -170,15 +170,30 @@ class VoiceController(QObject):
             return False
 
         log.info("Écoute")
-        # Son « je t'écoute » : ses blocs ne comptent pas comme de la parole.
+        # Son « je t'écoute » : ses blocs ne comptent pas comme de la parole. Micro
+        # transmis : l'appel a son propre signal (signal_wake), et la commande est
+        # peut-être déjà commencée, donc on garde tout.
         skip = 0
-        # Micro transmis : la commande est peut-être déjà commencée, on garde tout.
-        if self._play(Earcon.LISTEN) and source is None:
+        if source is None and self._play(Earcon.LISTEN):
             skip = int((duration(Earcon.LISTEN) + 0.06) * audio.SAMPLE_RATE / audio.FRAME) + 1
         self._set_state(generation, VoiceState.LISTENING)
         threading.Thread(target=self._listen_worker, args=(generation, vad, frames, skip),
                          name="voice-listen", daemon=True).start()
         return True
+
+    def signal_wake(self) -> None:
+        """Son du signal de réveil. Trop court pour passer pour de la parole."""
+        if self._earcons:
+            self._earcons.play(Earcon.LISTEN, always=True)
+
+    def already_speaking(self, source: audio.MicSource) -> bool:
+        """La commande a-t-elle commencé pendant qu'on reconnaissait « Willow » ?"""
+        vad = self._vad_factory()
+        if hasattr(vad, "reset"):
+            vad.reset()
+        with source.frames.mutex:
+            frames = list(source.frames.queue)
+        return sum(vad(frame) >= 0.5 for frame in frames) >= 3  # ~100 ms de parole
 
     def _play(self, earcon: Earcon) -> bool:
         return bool(self._earcons and self._earcons.play(earcon))

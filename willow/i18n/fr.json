@@ -263,7 +263,7 @@
   "panel.voice.models.progress": "Téléchargement : {done} / {total} Mo",
   "panel.voice.models.failed": "Téléchargement échoué. Vérifie la connexion et réessaie.",
   "panel.voice.mode": "Mode d'écoute",
-  "panel.voice.mode.desc": "Le micro n'est ouvert que pendant l'écoute, jamais en continu.",
+  "panel.voice.mode.desc": "« Toujours à l'écoute » garde le micro ouvert. Rien n'est enregistré ni envoyé.",
   "panel.voice.mode.hotkey": "Raccourci : parler",
   "panel.voice.mode.text": "Texte seulement",
   "panel.voice.mic": "Micro",
@@ -312,7 +312,7 @@
   },
   "panel.voice.sounds": "Sons d'écoute",
   "panel.voice.sounds.desc": "Un petit son quand Willow commence à écouter, puis quand il t'a entendu.",
-  "first_run.voice_note": "La voix marche sur ce PC, sans Internet, une fois les modèles téléchargés (une seule fois). Le micro n'est ouvert que quand tu appuies sur le raccourci.",
+  "first_run.voice_note": "La voix marche sur ce PC, sans Internet, une fois les modèles téléchargés (une seule fois). Le micro ne s'ouvre que quand tu appuies sur le raccourci, sauf si tu choisis « Toujours à l'écoute ».",
   "first_run.ready_voice": {
     "sober": "Willow est prêt. Appuie sur {combo} et parle-lui (ou écris).",
     "butler": "Je suis à votre service. Appuyez sur {combo} et parlez-moi.",
@@ -453,5 +453,30 @@
   "panel.updates.downloading": "Téléchargement… {percent} %",
   "panel.updates.installing": "Installation : Willow va redémarrer.",
   "panel.updates.auto": "Vérifier au démarrage",
-  "panel.updates.auto.desc": "Une fois par jour au plus, Willow demande à GitHub s'il existe une nouvelle version. Rien d'autre ne part sur Internet."
+  "panel.updates.auto.desc": "Une fois par jour au plus, Willow demande à GitHub s'il existe une nouvelle version. Rien d'autre ne part sur Internet.",
+  "panel.voice.mode.wake": "Toujours à l'écoute : « Willow »",
+  "panel.voice.wake": "Mot d'éveil « Willow »",
+  "panel.voice.wake_sensitivity": "Sensibilité",
+  "panel.voice.wake_sensitivity.desc": "Plus haute si Willow ne t'entend pas l'appeler, plus basse s'il réagit pour rien.",
+  "panel.voice.wake_sensitivity.low": "Basse",
+  "panel.voice.wake_sensitivity.medium": "Moyenne",
+  "panel.voice.wake_sensitivity.high": "Haute",
+  "panel.voice.pause_fullscreen": "Pause en plein écran",
+  "panel.voice.pause_fullscreen.desc": "En jeu ou devant un film, Willow n'écoute plus son nom. Le raccourci marche toujours.",
+  "panel.voice.wake_animation": "Signal : animation",
+  "panel.voice.wake_animation.desc": "Le contour de la barre s'illumine quand Willow entend son nom.",
+  "panel.voice.wake_sound": "Signal : son",
+  "panel.voice.wake_sound.desc": "Un petit son quand Willow entend son nom.",
+  "panel.voice.wake_reply": "Signal : « Oui ? »",
+  "panel.voice.wake_reply.desc": "Willow répond « Oui ? » quand tu dis seulement son nom, puis il t'écoute.",
+  "voice.wake_reply": {
+    "sober": "Oui ?",
+    "butler": "Je vous écoute.",
+    "casual": "Ouais ?"
+  },
+  "first_run.ready_wake": {
+    "sober": "Willow est prêt. Dis « Willow », ou appuie sur {combo}.",
+    "butler": "Je suis à votre service. Dites « Willow », ou appuyez sur {combo}.",
+    "casual": "C'est bon, je suis prêt ! Dis « Willow », ou fais {combo}."
+  }
 }

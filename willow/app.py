@@ -175,7 +175,8 @@ class WillowApp:
         if self.voice_enabled():
             self.voice.warm_up()
         self.wake = self.voice.wake_listener(
-            WakeMatcher(self._is_wake_command, lambda: self._question is not None))
+            WakeMatcher(self._is_wake_command, lambda: self._question is not None,
+                        lambda: self.settings.get("voice.wake_sensitivity")))
         self.wake.called.connect(self._on_wake)
         self.wake_bar_timer = QTimer(self.qt_app)
         self.wake_bar_timer.setInterval(1000)
@@ -389,12 +390,23 @@ class WillowApp:
             self.bar.open(activate=False)
             self._bar_idle = 0
             self.wake_bar_timer.start()
+        if self.settings.get("voice.wake_animation"):
+            self.bar.pulse()
+        if self.settings.get("voice.wake_sound"):
+            self.voice.signal_wake()
         if text:
             self.voice.last_was_boosted = boosted
             self._on_heard(text)
         else:
             self._woken_alone = True
-            self.start_listening(source)
+            if (self.settings.get("voice.wake_reply")
+                    and not self.voice.already_speaking(source)):
+                # « Oui ? » : micro fermé pendant que Willow parle, puis il écoute.
+                source.close()
+                self._listen_after_speech = True
+                self.voice.speak(self.translator.tr("voice.wake_reply"))
+            else:
+                self.start_listening(source)
 
     def _on_wake_bar_tick(self) -> None:
         if not self.bar.isVisible() or self.bar.isActiveWindow():
@@ -695,6 +707,8 @@ class WillowApp:
         current = self.hotkey.current
         combo = hotkey_label(current, self.translator) if current else "?"
         key = "first_run.ready_voice" if self.voice_enabled() else "first_run.ready"
+        if self.voice_enabled() and self.settings.get("voice.wake"):
+            key = "first_run.ready_wake"
         self.tray.show_message(self.translator.tr(key, combo=combo))
 
     def apply_autostart_setting(self) -> None:

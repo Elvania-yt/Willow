@@ -31,6 +31,7 @@ from willow.ui.icons import app_icon
 from willow.ui.panel.hotkey_dialog import HotkeyDialog
 from willow.ui.voice_tools import MicLevelTest, ModelDownloader
 from willow.voice import audio, models
+from willow.voice.wake import LISTEN_MODES, listen_mode, set_listen_mode
 
 
 class FirstRunDialog(QDialog):
@@ -126,9 +127,9 @@ class FirstRunDialog(QDialog):
     def _build_voice(self, downloader, microphones, mic_factory) -> None:
         tr = self._tr.tr
         self.voice_mode = ComboBox(self)
-        for key in ("hotkey", "text"):
+        for key in LISTEN_MODES:
             self.voice_mode.addItem(tr(f"panel.voice.mode.{key}"), userData=key)
-        self._select(self.voice_mode, self._settings.get("voice.mode"))
+        self._select(self.voice_mode, listen_mode(self._settings))
 
         self.microphone = ComboBox(self)
         self.microphone.addItem(tr("panel.voice.mic.default"), userData="")
@@ -253,7 +254,7 @@ class FirstRunDialog(QDialog):
         s.set("general.autostart", self.autostart.currentData())
         s.set(forbidden.SETTING, self.folders)
         s.set("general.hotkey", self.hotkey_text)
-        s.set("voice.mode", self.voice_mode.currentData())
+        set_listen_mode(s, self.voice_mode.currentData())
         s.set("voice.microphone", self.microphone.currentData())
         s.set("general.first_run_done", True)
         self.accept()

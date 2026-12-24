@@ -182,7 +182,7 @@ def test_mic_test_error(make):
 
 def test_voice_settings(make):
     _, page, settings, voice, _ = make()
-    page.mode_card.combo.setCurrentIndex(1)
+    page.mode_card.combo.setCurrentIndex(2)
     assert settings.get("voice.mode") == "text"
     page.voice_card.combo.setCurrentIndex(1)
     assert settings.get("voice.fr_voice") == "fr_FR-tom-medium"
@@ -205,3 +205,52 @@ def test_listening_sounds_switch(make):
     assert page.sounds_card.switch.isChecked()
     page.sounds_card.switch.setChecked(False)
     assert settings.get("voice.sounds") is False
+
+
+# --- 3.1 : écoute permanente --------------------------------------------------------
+
+
+def test_listening_modes(make):
+    _, page, settings, *_ = make()
+    combo = page.mode_card.combo
+    assert combo.currentIndex() == 0 and not settings.get("voice.wake")
+    assert not any(card.isEnabled() for card in page.wake_cards)
+    combo.setCurrentIndex(1)  # toujours à l'écoute
+    assert settings.get("voice.wake") is True and settings.get("voice.mode") == "hotkey"
+    assert all(card.isEnabled() for card in page.wake_cards)
+    combo.setCurrentIndex(2)  # texte seulement
+    assert settings.get("voice.wake") is False and settings.get("voice.mode") == "text"
+    assert not any(card.isEnabled() for card in page.wake_cards)
+    combo.setCurrentIndex(0)
+    assert settings.get("voice.wake") is False and settings.get("voice.mode") == "hotkey"
+
+
+def test_always_listening_is_shown_again(make):
+    settings = Settings.load(settings_path())
+    settings.set("voice.wake", True)
+    _, page, *_ = make(settings=settings)
+    assert page.mode_card.combo.currentText() == "Toujours à l'écoute : « Willow »"
+
+
+def test_text_only_from_another_pc_wins(make):
+    """voice.mode est synchronisé, voice.wake non : le micro reste fermé."""
+    settings = Settings.load(settings_path())
+    settings.set("voice.wake", True)
+    settings.set("voice.mode", "text")
+    _, page, *_ = make(settings=settings)
+    assert page.mode_card.combo.currentData() == "text"
+
+
+def test_wake_settings(make):
+    _, page, settings, *_ = make()
+    page.mode_card.combo.setCurrentIndex(1)
+    assert page.sensitivity_card.combo.currentData() == "medium"
+    page.sensitivity_card.combo.setCurrentIndex(2)
+    assert settings.get("voice.wake_sensitivity") == "high"
+    for card, key, default in ((page.fullscreen_card, "voice.pause_fullscreen", True),
+                               (page.wake_animation_card, "voice.wake_animation", True),
+                               (page.wake_sound_card, "voice.wake_sound", False),
+                               (page.wake_reply_card, "voice.wake_reply", False)):
+        assert card.switch.isChecked() is default and settings.get(key) is default
+        card.switch.setChecked(not default)
+        assert settings.get(key) is not default

@@ -36,6 +36,7 @@ from qfluentwidgets import (  # noqa: E402
     Theme,
     TransparentToolButton,
     isDarkTheme,
+    themeColor,
     setTheme,
 )
 
@@ -65,5 +66,6 @@ __all__ = [
     "Theme",
     "TransparentToolButton",
     "isDarkTheme",
+    "themeColor",
     "setTheme",
 ]

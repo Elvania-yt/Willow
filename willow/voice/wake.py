@@ -12,6 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable
 
+from rapidfuzz import fuzz
+
 from willow.brain.normalize import tokenize
 from willow.voice.stt import WILLOW_MISHEARD, fix_mets
 
@@ -22,6 +24,22 @@ NEAR_NAMES = {"willo", "wilow", "willow", "willows"}
 BEFORE_NAME = {"oui", "ok", "okay", "hey", "he", "eh", "dis", "salut", "bonjour", "alors",
                "yes", "hi", "hello", "so"}
 MAX_BEFORE = 2
+# Sensibilité élevée : un premier mot qui ressemble au nom (« Wilou », « Hillow »).
+LOOSE_SCORE = 70
+
+# Modes d'écoute proposés à l'utilisateur. « Toujours à l'écoute » est rangé à part
+# (voice.wake) car il n'est jamais synchronisé, contrairement à voice.mode.
+LISTEN_MODES = ("hotkey", "wake", "text")
+
+
+def listen_mode(settings) -> str:
+    mode = settings.get("voice.mode")
+    return "wake" if mode != "text" and settings.get("voice.wake") else mode
+
+
+def set_listen_mode(settings, mode: str) -> None:
+    settings.set("voice.wake", mode == "wake")
+    settings.set("voice.mode", "text" if mode == "text" else "hotkey")
 
 
 @dataclass(frozen=True)
@@ -41,17 +59,22 @@ class WakeMatcher:
     Jamais une commande approchante (« tu voulais dire… ? ») : presque toute
     phrase ordinaire ressemble un peu à une commande.
     answering() : une question de Willow attend une réponse (« Willow, le deuxième »).
+    sensitivity() : low, le nom doit être net ; medium, ses erreurs de transcription
+    connues passent aussi ; high, tout premier mot qui lui ressemble. Dans tous les
+    cas, un nom qui n'est pas net doit être suivi d'une commande.
     """
 
     def __init__(self, understands: Callable[[str], bool],
-                 answering: Callable[[], bool] = lambda: False):
+                 answering: Callable[[], bool] = lambda: False,
+                 sensitivity: Callable[[], str] = lambda: "medium"):
         self._understands = understands
         self._answering = answering
+        self._sensitivity = sensitivity
 
     def match(self, text: str) -> WakeCall | None:
         tokens = tokenize(text)
         words = [t.norm for t in tokens]
-        sure, used = _name(words)
+        sure, used = _name(words, self._sensitivity())
         if not used:
             return None
         if used == len(words):
@@ -63,7 +86,7 @@ class WakeMatcher:
         return WakeCall(command) if self._understands(command) else None
 
 
-def _name(words: list[str]) -> tuple[bool, int]:
+def _name(words: list[str], sensitivity: str) -> tuple[bool, int]:
     """(nom nettement entendu, nombre de mots jusqu'au nom compris ; 0 : pas de nom)."""
     for start in range(min(MAX_BEFORE, len(words) - 1) + 1):
         if words[start] == NAME or words[start] in NEAR_NAMES:
@@ -73,7 +96,11 @@ def _name(words: list[str]) -> tuple[bool, int]:
             return True, end
         if words[start] not in BEFORE_NAME:
             break
+    if sensitivity == "low":
+        return False, 0
     for size in (3, 2, 1):  # « Oui, l'eau, ouvre Spotify »
         if len(words) > size and " ".join(words[:size]) in WILLOW_MISHEARD:
             return False, size
+    if sensitivity == "high" and len(words) > 1 and fuzz.ratio(words[0], NAME) >= LOOSE_SCORE:
+        return False, 1
     return False, 0

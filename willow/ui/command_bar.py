@@ -13,19 +13,22 @@ from __future__ import annotations
 import ctypes
 from enum import Enum
 
-from PySide6.QtCore import QEvent, QPoint, QRect, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QCursor, QGuiApplication, QKeyEvent, QPainter, QPainterPath
+from PySide6.QtCore import (
+    QEvent, QPoint, QRect, QRectF, QSize, Qt, QVariantAnimation, Signal,
+)
+from PySide6.QtGui import QColor, QCursor, QGuiApplication, QKeyEvent, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from willow.core.i18n import Translator
 from willow.ui.fluent import (
-    BodyLabel, LineEdit, PrimaryPushButton, ProgressBar, PushButton, isDarkTheme,
+    BodyLabel, LineEdit, PrimaryPushButton, ProgressBar, PushButton, isDarkTheme, themeColor,
 )
 
 BAR_WIDTH = 440
 MARGIN = 12
 RADIUS = 10
 HISTORY_SIZE = 30
+PULSE_MS = 1200  # signal de réveil : le contour s'allume, puis s'éteint
 
 
 class TaskbarEdge(Enum):
@@ -94,6 +97,14 @@ class CommandBar(QWidget):
         self.level.setValue(0)
         self.level.hide()
         self._listening = False
+
+        self._glow = 0.0
+        self.pulse_animation = QVariantAnimation(self)
+        self.pulse_animation.setDuration(PULSE_MS)
+        self.pulse_animation.setStartValue(0.0)
+        self.pulse_animation.setKeyValueAt(0.25, 1.0)
+        self.pulse_animation.setEndValue(0.0)
+        self.pulse_animation.valueChanged.connect(self._set_glow)
 
         self.response = BodyLabel(self)
         self.response.setWordWrap(True)
@@ -205,6 +216,17 @@ class CommandBar(QWidget):
         self._reposition()
         self.edit.setFocus()  # on peut aussi taper le numéro ou le nom
 
+    # --- Signal de réveil --------------------------------------------------------
+
+    def pulse(self) -> None:
+        """Le contour s'illumine : Willow a entendu son nom."""
+        self.pulse_animation.stop()
+        self.pulse_animation.start()
+
+    def _set_glow(self, value: float) -> None:
+        self._glow = float(value)
+        self.update()
+
     # --- Écoute -----------------------------------------------------------------
 
     @property
@@ -265,6 +287,8 @@ class CommandBar(QWidget):
         emit()
 
     def hideEvent(self, event) -> None:
+        self.pulse_animation.stop()
+        self._glow = 0.0
         self.stop_listening()
         self.closed.emit()
         super().hideEvent(event)
@@ -365,3 +389,9 @@ class CommandBar(QWidget):
         painter.fillPath(path, background)
         painter.setPen(border)
         painter.drawPath(path)
+        if self._glow > 0:
+            glow = QColor(themeColor())
+            glow.setAlphaF(min(1.0, self._glow))
+            painter.setPen(QPen(glow, 3))
+            inner = QRectF(self.rect()).adjusted(2, 2, -2, -2)
+            painter.drawRoundedRect(inner, RADIUS - 1, RADIUS - 1)

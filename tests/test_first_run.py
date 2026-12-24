@@ -149,10 +149,17 @@ def test_voice_defaults(voice_wizard):
 def test_voice_choices_are_saved(voice_wizard, settings):
     dialog, _ = voice_wizard()
     dialog.microphone.setCurrentIndex(2)
-    dialog.voice_mode.setCurrentIndex(1)
+    dialog.voice_mode.setCurrentIndex(2)
     dialog.finish()
     assert settings.get("voice.microphone") == "Micro casque (HyperX)"
     assert settings.get("voice.mode") == "text"
+
+
+def test_always_listening_can_be_chosen(voice_wizard, settings):
+    dialog, _ = voice_wizard()
+    dialog.voice_mode.setCurrentIndex(1)
+    dialog.finish()
+    assert settings.get("voice.wake") is True and settings.get("voice.mode") == "hotkey"
 
 
 def test_mic_test_in_wizard(voice_wizard, qapp):

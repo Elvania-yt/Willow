@@ -65,8 +65,9 @@ class Earcons:
     def __init__(self, enabled: Callable[[], bool] = lambda: True):
         self._enabled = enabled
 
-    def play(self, earcon: Earcon) -> bool:
-        if not self._enabled():
+    def play(self, earcon: Earcon, always: bool = False) -> bool:
+        """always : son demandé par un autre réglage (signal de réveil)."""
+        if not (always or self._enabled()):
             return False
         threading.Thread(target=self._play, args=(earcon,), name="voice-earcon",
                          daemon=True).start()

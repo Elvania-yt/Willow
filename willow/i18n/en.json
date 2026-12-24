@@ -263,7 +263,7 @@
   "panel.voice.models.progress": "Downloading: {done} / {total} MB",
   "panel.voice.models.failed": "Download failed. Check the connection and try again.",
   "panel.voice.mode": "Listening mode",
-  "panel.voice.mode.desc": "The microphone is only open while listening, never all the time.",
+  "panel.voice.mode.desc": "“Always listening” keeps the microphone open. Nothing is recorded or sent.",
   "panel.voice.mode.hotkey": "Shortcut: speak",
   "panel.voice.mode.text": "Text only",
   "panel.voice.mic": "Microphone",
@@ -312,7 +312,7 @@
   },
   "panel.voice.sounds": "Listening sounds",
   "panel.voice.sounds.desc": "A short sound when Willow starts listening, then when it has heard you.",
-  "first_run.voice_note": "Voice runs on this PC, offline, once the models are downloaded (only once). The microphone only opens when you press the shortcut.",
+  "first_run.voice_note": "Voice works on this PC, offline, once the models are downloaded (only once). The microphone only opens when you press the shortcut, unless you choose “Always listening”.",
   "first_run.ready_voice": {
     "sober": "Willow is ready. Press {combo} and talk to it (or type).",
     "butler": "At your service. Press {combo} and speak to me.",
@@ -453,5 +453,30 @@
   "panel.updates.downloading": "Downloading… {percent}%",
   "panel.updates.installing": "Installing: Willow will restart.",
   "panel.updates.auto": "Check at startup",
-  "panel.updates.auto.desc": "At most once a day, Willow asks GitHub whether a new version exists. Nothing else goes to the Internet."
+  "panel.updates.auto.desc": "At most once a day, Willow asks GitHub whether a new version exists. Nothing else goes to the Internet.",
+  "panel.voice.mode.wake": "Always listening: “Willow”",
+  "panel.voice.wake": "Wake word “Willow”",
+  "panel.voice.wake_sensitivity": "Sensitivity",
+  "panel.voice.wake_sensitivity.desc": "Higher if Willow misses your calls, lower if it reacts for no reason.",
+  "panel.voice.wake_sensitivity.low": "Low",
+  "panel.voice.wake_sensitivity.medium": "Medium",
+  "panel.voice.wake_sensitivity.high": "High",
+  "panel.voice.pause_fullscreen": "Pause in full screen",
+  "panel.voice.pause_fullscreen.desc": "In a game or a film, Willow stops listening for its name. The shortcut still works.",
+  "panel.voice.wake_animation": "Signal: animation",
+  "panel.voice.wake_animation.desc": "The edge of the bar lights up when Willow hears its name.",
+  "panel.voice.wake_sound": "Signal: sound",
+  "panel.voice.wake_sound.desc": "A short sound when Willow hears its name.",
+  "panel.voice.wake_reply": "Signal: “Yes?”",
+  "panel.voice.wake_reply.desc": "Willow answers “Yes?” when you only say its name, then listens.",
+  "voice.wake_reply": {
+    "sober": "Yes?",
+    "butler": "At your service.",
+    "casual": "Yeah?"
+  },
+  "first_run.ready_wake": {
+    "sober": "Willow is ready. Say “Willow”, or press {combo}.",
+    "butler": "I am at your service. Say “Willow”, or press {combo}.",
+    "casual": "All set! Say “Willow”, or hit {combo}."
+  }
 }

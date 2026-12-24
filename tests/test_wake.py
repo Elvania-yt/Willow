@@ -95,3 +95,25 @@ def test_spoken_call(matcher, text, voice):
 def test_spoken_near_the_mic(matcher, text, voice):
     transcript = heard(text, voice)
     assert matcher.match(transcript) is None, transcript
+
+
+# --- Sensibilité --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("text, low, medium, high", [
+    ("Willow, ouvre Spotify", True, True, True),
+    ("Oui, Willow, monte le son", True, True, True),
+    ("Willow", True, True, True),
+    ("Oui, l'eau, ouvre Spotify", False, True, True),  # erreur de transcription connue
+    ("Wilou, ouvre Spotify", False, False, True),  # nom ressemblant
+    ("Hillow, quelle heure est-il ?", False, False, True),
+    ("Pillow", False, False, False),
+    ("Pillow, il fait beau dehors", False, False, False),
+    ("Bonjour, ouvre Spotify", False, False, False),
+    ("Oui, ouvre Spotify", False, False, False),
+    ("Ouvre Spotify", False, False, False),
+])
+def test_sensitivity(understands, text, low, medium, high):
+    for level, expected in (("low", low), ("medium", medium), ("high", high)):
+        matcher = WakeMatcher(understands, sensitivity=lambda: level)
+        assert (matcher.match(text) is not None) is expected, level
