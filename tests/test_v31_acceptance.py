@@ -41,14 +41,23 @@ class WakeWorld(VoiceWorld):
             self, WakeMatcher(lambda text: WillowApp._is_wake_command(app, text)),
             lambda: "", lambda name, on_frame: FakeMic(name, on_frame), new_silero)
         self.listener.called.connect(lambda text, boosted: self.calls.append(text))
+        self.listener._heard = self._count_when_handled(self.listener._heard)
         self.listener.start()
         assert process_events_until(
             qapp, lambda: FakeMic.instances and FakeMic.instances[0].started)
 
     def transcribe_ambient(self, sound):
-        text = whisper().transcribe_ambient(sound)
-        self.sentences += 1
-        return text
+        return whisper().transcribe_ambient(sound)
+
+    def _count_when_handled(self, heard):
+        """Une phrase compte une fois l'appel décidé et envoyé, pas dès sa transcription :
+        sur un PC chargé, le test regarderait trop tôt."""
+        def wrapper(*args):
+            try:
+                return heard(*args)
+            finally:
+                self.sentences += 1
+        return wrapper
 
     def near_the_mic(self, *spoken):
         """Dit des phrases près du micro ; rend les appels entendus."""
