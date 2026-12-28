@@ -25,7 +25,7 @@ from willow.core.state import StateController
 from willow.plugins import create_plugins
 from willow.plugins.base import PluginContext, Response, ResponseKind
 from willow.services import fullscreen
-from willow.ui.account import AccountService
+from willow.ui.account import OFF as ACCOUNT_OFF, AccountService
 from willow.ui.command_bar import CommandBar
 from willow.ui.command_runner import CommandRunner
 from willow.ui.fluent import Theme, setTheme
@@ -630,7 +630,7 @@ class WillowApp:
                                         lambda: self.hotkey.current,
                                         clear_history=self.clear_history,
                                         voice=self.voice, downloader=self.downloader,
-                                        updater=self.updater,
+                                        updater=self.updater, account=self.account,
                                         shortcut_checker=ShortcutChecker(self.dispatcher))
             self.panel.quit_requested.connect(lambda: self.quit())
         if page:
@@ -697,7 +697,9 @@ class WillowApp:
         self.voice.cancel()
         self.first_run = FirstRunDialog(self.settings, self.translator,
                                         lambda: self.hotkey.current,
-                                        downloader=self.downloader)
+                                        downloader=self.downloader,
+                                        with_account=self.account.state != ACCOUNT_OFF)
+        self.first_run.account_requested.connect(lambda: self.open_settings("account"))
         self.first_run.finished.connect(lambda *_: self._first_run_done())
         self.first_run.show()
         self.first_run.raise_()

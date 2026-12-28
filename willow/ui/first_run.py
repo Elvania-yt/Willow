@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 from typing import Callable
 
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QDialog, QFileDialog, QGridLayout, QHBoxLayout, QVBoxLayout
 
 from willow.core import forbidden
@@ -35,13 +36,15 @@ from willow.voice.wake import LISTEN_MODES, listen_mode, set_listen_mode
 
 
 class FirstRunDialog(QDialog):
+    account_requested = Signal()  # « J'ai déjà un compte » : ouvrir la page Compte
+
     def __init__(self, settings: Settings, translator: Translator,
                  current_hotkey: Callable[[], Hotkey | None] = lambda: None,
                  pick_folder: Callable[[], str | None] | None = None,
                  choose_hotkey: Callable[[], str | None] | None = None,
                  downloader: ModelDownloader | None = None,
                  microphones: Callable[[], list] | None = None,
-                 mic_factory=None, parent=None):
+                 mic_factory=None, with_account: bool = False, parent=None):
         super().__init__(parent)
         self._settings = settings
         self._tr = translator
@@ -109,7 +112,11 @@ class FirstRunDialog(QDialog):
 
         self.start_button = PrimaryPushButton(tr("first_run.start"), self)
         self.start_button.clicked.connect(lambda *_: self.finish())
+        self.account_button = PushButton(tr("first_run.account"), self)
+        self.account_button.clicked.connect(lambda *_: self.finish_with_account())
+        self.account_button.setVisible(with_account)
         buttons = QHBoxLayout()
+        buttons.addWidget(self.account_button)
         buttons.addStretch(1)
         buttons.addWidget(self.start_button)
 
@@ -258,6 +265,11 @@ class FirstRunDialog(QDialog):
         s.set("voice.microphone", self.microphone.currentData())
         s.set("general.first_run_done", True)
         self.accept()
+
+    def finish_with_account(self) -> None:
+        """Garde les choix faits ici, puis passe à la connexion."""
+        self.finish()
+        self.account_requested.emit()
 
     def done(self, result: int) -> None:
         # Fermée sans « C'est parti » : valeurs par défaut, et on ne redemande pas.

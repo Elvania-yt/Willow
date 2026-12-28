@@ -93,6 +93,7 @@ class SettingsPage(ScrollArea):
         """Reconstruit un groupe à la même place (liste qui change)."""
         index = self.layout_.indexOf(old)
         self.layout_.removeWidget(old)
+        old.hide()  # sinon visible, hors de sa place, jusqu'à sa suppression
         old.deleteLater()
         group = SettingCardGroup(title, self.view)
         for card in cards:

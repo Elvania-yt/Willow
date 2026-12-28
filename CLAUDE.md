@@ -6,7 +6,7 @@ Ce fichier guide Claude Code sur le projet Willow. La spec complète est dans `d
 
 Willow est un assistant pour Windows 10/11 (style Jarvis) qui ouvre des applis, trouve des fichiers et pilote le PC, par écrit (V1) puis à la voix (V1.5). Il est destiné à son créateur et à quelques proches, chacun sur son PC. Textes de l'interface en français et en anglais.
 
-**Fait : V1, V1.5, V2, V3, et le mot d'éveil « Willow » (3.1.0, prévu comme 1.6),** sans modèle à entraîner : abandonné le 23/12/2026, repris le 24/12/2026 (décisions du propriétaire). Prochaine version : la V4 (compte et synchronisation), arrêtée après son étape 3. Pas encore de compte, de synchronisation (V4), d'IA ni de MCP (V5) : seulement leurs points d'accroche (interface du cerveau, module de réglages synchronisables).
+**Fait : V1, V1.5, V2, V3, et le mot d'éveil « Willow » (3.1.0, prévu comme 1.6),** sans modèle à entraîner : abandonné le 23/12/2026, repris le 24/12/2026 (décisions du propriétaire). Prochaine version : la V4 (compte et synchronisation), étapes 2 à 4 écrites, étape 1 (projet Supabase) à faire par le propriétaire. Pas encore de compte, de synchronisation (V4), d'IA ni de MCP (V5) : seulement leurs points d'accroche (interface du cerveau, module de réglages synchronisables).
 
 ## Principes (non négociables)
 
@@ -159,7 +159,7 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 - Pas d'openWakeWord ni d'entraînement, aucune dépendance ni modèle en plus : le détecteur de parole attend une phrase, Whisper la transcrit, et elle n'est gardée que si elle commence par « Willow ».
 - Version **3.1.0** : une « 1.6 » ne serait jamais proposée aux Willow en 3.0.2.
 - Plan en 6 étapes : 1 reconnaissance de « Willow » · 2 écoute permanente · 3 pause en plein écran · 4 réglages (activation, sensibilité, signal de réveil) · 5 essai avec la voix du propriétaire · 6 finitions (recette, guide, 3.1.0).
-- État : **3.1 terminée (3.1.0, 24/12/2026), pas encore publiée.** Essai au vrai micro par le propriétaire le 24/12/2026 (version de développement, environ 5 minutes) : 10 appels au journal, tous compris, plein écran vérifié, aucun ajustement demandé. Un essai plus long, pour les réactions pour rien, reste à faire. `tests/test_v31_acceptance.py` passe les commandes V1 après « Willow » (FR et EN, voix de synthèse) et une conversation qui ne déclenche rien.
+- État : **3.1 terminée et publiée (3.1.0, 24/12/2026).** Essai au vrai micro par le propriétaire le 24/12/2026 (version de développement, environ 5 minutes) : 10 appels au journal, tous compris, plein écran vérifié, aucun ajustement demandé. Un essai plus long, pour les réactions pour rien, reste à faire. `tests/test_v31_acceptance.py` passe les commandes V1 après « Willow » (FR et EN, voix de synthèse) et une conversation qui ne déclenche rien.
 - Limite connue : « Willow, éteins l'ordinateur » peut être entendu « Willow est un ordinateur ». Ne pas le corriger : une phrase ordinaire ne doit jamais proposer d'éteindre le PC.
 - Réglage `voice.wake` : faux par défaut, **jamais synchronisé** (un PC n'ouvre pas le micro d'un autre).
 - Mode d'écoute du panneau et de l'assistant : raccourci / toujours à l'écoute / texte seulement. Il est rangé dans deux réglages, `voice.mode` (synchronisé) et `voice.wake` : toujours passer par `listen_mode()` et `set_listen_mode()` (`voice/wake.py`).
@@ -182,10 +182,12 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 - Dans Willow, seulement l'adresse du projet et la clé **publique** ; jamais de clé secrète, ni dans le dépôt, ni dans les outils.
 - Plan en 6 étapes : 1 projet Supabase · 2 connexion · 3 synchronisation · 4 page Compte et assistant · 5 historique en option · 6 finitions et recette (4.0.0).
 - État : étape 1 écrite (`tools/supabase.sql`, `tools/check_supabase.py`, guide `docs/supabase.md`), **pas encore vérifiée en ligne** : le propriétaire doit créer le projet.
-- Étapes 2 et 3 écrites, testées sur un faux Supabase seulement (`tests/cloud_fakes.py`), **pas encore essayées en ligne**. `SUPABASE_URL` et `SUPABASE_KEY` (`willow/__init__.py`) sont vides : le compte est éteint tant que l'étape 1 n'est pas vérifiée. Pas encore de page pour se connecter (étape 4).
+- Étapes 2 et 3 écrites, testées sur un faux Supabase seulement (`tests/cloud_fakes.py`), **pas encore essayées en ligne**. `SUPABASE_URL` et `SUPABASE_KEY` (`willow/__init__.py`) sont vides : le compte est éteint tant que l'étape 1 n'est pas vérifiée.
 - `core/cloud.py` : `CloudClient` (code, jetons, réglages), redirections refusées, `SessionStore` (`session.bin`, DPAPI). `core/sync.py` : règles, sans réseau, `SyncState` (`sync.json` : dernière valeur commune et heure des changements). `ui/account.py` : `AccountService`, un seul thread réseau, réglages changés seulement dans le thread de l'interface et jamais sous une fenêtre modale.
 - Synchronisation : 10 s après le démarrage, à la connexion, 5 s après un changement, puis toutes les 30 min. Raccourcis perso fusionnés un par un. Première connexion : la valeur en ligne gagne, les raccourcis des deux côtés sont gardés, un historique désactivé d'un côté le reste. L'heure du serveur corrige une horloge de PC fausse.
+- Étape 4 écrite : page Compte (`ui/panel/account_page.py`), **absente du panneau tant que `SUPABASE_URL` est vide** ; suppression du compte au second clic. Dans l'assistant, « J'ai déjà un compte » enregistre les choix et ouvre cette page. `tests/test_account_page.py` passe le critère de fin par de vrais clics, sur le faux Supabase.
 - `conftest.py` interdit `cloud._open` et vide `account.SUPABASE_URL`.
+- Avant de lancer toute la suite de tests, regarder si le propriétaire joue : limiter alors les cœurs et le nombre de groupes. Un PC saturé fait aussi échouer des tests à la voix.
 
 ## Méthode de travail
 

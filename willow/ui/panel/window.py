@@ -23,6 +23,8 @@ from willow.core.report import report_mailto
 from willow.core.settings import Settings
 from willow.ui.fluent import FluentIcon, FluentWindow, MessageBox
 from willow.ui.icons import app_icon
+from willow.ui import account as account_service
+from willow.ui.panel.account_page import AccountPage
 from willow.ui.panel.cards import ButtonCard, ComboCard, SettingsPage, SwitchCard
 from willow.ui.panel.hotkey_dialog import HotkeyDialog
 from willow.ui.panel.shortcuts_page import ShortcutsPage
@@ -45,7 +47,7 @@ class SettingsWindow(FluentWindow):
                  pick_folder: Callable[[], str | None] | None = None,
                  ask_yes_no: Callable[[str, str], bool] | None = None,
                  voice=None, voice_page_options: dict | None = None, downloader=None,
-                 shortcut_checker=None, shortcut_editor=None, updater=None):
+                 shortcut_checker=None, shortcut_editor=None, updater=None, account=None):
         super().__init__()
         self._settings = settings
         self._tr = translator
@@ -69,6 +71,9 @@ class SettingsWindow(FluentWindow):
         self.files_page = self._build_files()
         self.privacy_page = self._build_privacy()
         self.help_page = self._build_help()
+        # Pas de compte en ligne connu de cette version : pas de page.
+        self.account_page = (AccountPage(translator, account) if account is not None
+                             and account.state != account_service.OFF else None)
 
         tr = translator.tr
         self.addSubInterface(self.general_page, FluentIcon.SETTING, tr("panel.general"))
@@ -78,6 +83,8 @@ class SettingsWindow(FluentWindow):
         self.addSubInterface(self.intelligence_page, FluentIcon.ROBOT, tr("panel.intelligence"))
         self.addSubInterface(self.files_page, FluentIcon.FOLDER, tr("panel.files"))
         self.addSubInterface(self.privacy_page, FluentIcon.VPN, tr("panel.privacy"))
+        if self.account_page is not None:
+            self.addSubInterface(self.account_page, FluentIcon.PEOPLE, tr("panel.account"))
         self.addSubInterface(self.help_page, FluentIcon.HELP, tr("panel.help"))
 
     # --- Pages ------------------------------------------------------------------
@@ -306,8 +313,8 @@ class SettingsWindow(FluentWindow):
     def show_page(self, name: str) -> None:
         for page in (self.general_page, self.voice_page, self.shortcuts_page,
                      self.personality_page, self.intelligence_page,
-                     self.files_page, self.privacy_page, self.help_page):
-            if page.objectName() == name:
+                     self.files_page, self.privacy_page, self.account_page, self.help_page):
+            if page is not None and page.objectName() == name:
                 self.switchTo(page)
 
     def closeEvent(self, event) -> None:
