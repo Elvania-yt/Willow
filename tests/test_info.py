@@ -4,6 +4,7 @@ from datetime import datetime
 
 import pytest
 
+from willow.core.dates import format_date, format_time, format_time_long
 from willow.core.dispatcher import Dispatcher
 from willow.core.durations import format_duration, parse_duration
 from willow.core.i18n import Translator
@@ -11,7 +12,7 @@ from willow.core.paths import settings_path
 from willow.core.settings import Settings
 from willow.plugins import create_plugins
 from willow.plugins.base import PluginContext, ResponseKind
-from willow.plugins.info import InfoPlugin, format_date, format_time
+from willow.plugins.info import InfoPlugin
 from willow.services.timers import TimerService
 
 
@@ -53,6 +54,11 @@ def test_format_time_and_date():
     assert format_time(moment, "en") == "6:05 PM"
     assert format_time(datetime(2026, 1, 1, 0, 7), "en") == "12:07 AM"
     assert format_time(datetime(2026, 1, 1, 12, 0), "en") == "12:00 PM"
+    assert format_time_long(moment, "fr") == "18 heures 05"
+    assert format_time_long(datetime(2026, 1, 1, 14, 0), "fr") == "14 heures"
+    assert format_time_long(datetime(2026, 1, 1, 1, 30), "fr") == "1 heure 30"
+    assert format_time_long(datetime(2026, 1, 1, 0, 7), "fr") == "0 heure 07"
+    assert format_time_long(moment, "en") == "6:05 PM"
     assert format_date(moment, "fr") == "mardi 15 décembre 2026"
     assert format_date(moment, "en") == "Tuesday, December 15, 2026"
     assert format_date(datetime(2026, 8, 1), "fr") == "samedi 1er août 2026"
@@ -107,7 +113,7 @@ def env():
 
 def test_time_and_date(env):
     dispatcher, *_ = env
-    assert dispatcher.handle("quelle heure est-il ?").text == "Il est 18 h 05."
+    assert dispatcher.handle("quelle heure est-il ?").text == "Il est 18 heures 05."
     assert dispatcher.handle("on est quel jour").text == "Nous sommes le mardi 15 décembre 2026."
 
 

@@ -178,8 +178,8 @@ def test_cancel_with_laisse_tomber(world):
 
 
 def test_quick_infos(world):
-    assert world.say("quelle heure est-il").text == "Il est 14 h 30."
-    assert world.say("what time is it").text == "Il est 14 h 30."  # réponse dans la langue réglée
+    assert world.say("quelle heure est-il").text == "Il est 14 heures 30."
+    assert world.say("what time is it").text == "Il est 14 heures 30."  # réponse dans la langue réglée
     assert world.say("minuteur 10 minutes").kind is ResponseKind.SILENT
     assert world.timers == [600]
     assert world.say("set a timer").kind is ResponseKind.ANSWER  # demande la durée

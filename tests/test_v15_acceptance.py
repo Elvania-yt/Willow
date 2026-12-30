@@ -137,7 +137,7 @@ def test_power_actions_ask_first_and_need_a_clear_yes(world, spoken, voice, no, 
 @pytest.mark.parametrize("spoken, voice", [("Quelle heure est-il ?", TOM), ("What time is it?", EN)])
 def test_time(world, spoken, voice):
     heard, response = world.speak(spoken, voice)
-    assert response.text == "Il est 14 h 30.", heard
+    assert response.text == "Il est 14 heures 30.", heard
 
 
 @pytest.mark.parametrize("spoken, voice", [("Minuteur dix minutes.", FR),

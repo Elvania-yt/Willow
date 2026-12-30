@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Callable
 
-from willow.core.dates import format_date, format_time
+from willow.core.dates import format_date, format_time_long
 from willow.core.durations import MAX_SECONDS, format_duration, parse_duration
 from willow.plugins.base import IntentSpec, Plugin, PluginContext, Response, answer, error, silent
 from willow.services.timers import Timer, TimerService
@@ -90,7 +90,7 @@ class InfoPlugin(Plugin):
         self._ctx = ctx
         language = ctx.translator.language
         if intent == "info.time":
-            return answer(ctx.tr("info.time", time=format_time(self._now(), language)))
+            return answer(ctx.tr("info.time", time=format_time_long(self._now(), language)))
         if intent == "info.date":
             return answer(ctx.tr("info.date", date=format_date(self._now(), language)))
         if intent == "info.timer_ask":

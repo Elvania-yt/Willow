@@ -27,6 +27,15 @@ def format_time(moment: datetime, language: str) -> str:
     return f"{hour}:{moment.minute:02d} {'AM' if moment.hour < 12 else 'PM'}"
 
 
+def format_time_long(moment: datetime, language: str) -> str:
+    """« 18 heures 05 », « 1 heure 30 », « 14 heures » : pour répondre à « quelle heure est-il »."""
+    if language != "fr":
+        return format_time(moment, language)
+    unit = "heure" if moment.hour < 2 else "heures"
+    minutes = f" {moment.minute:02d}" if moment.minute else ""
+    return f"{moment.hour} {unit}{minutes}"
+
+
 def format_date(moment: datetime, language: str) -> str:
     day = DAYS[language][moment.weekday()]
     month = MONTHS[language][moment.month - 1]

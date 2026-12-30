@@ -97,7 +97,7 @@ def test_answers_are_gathered():
     world = ShortcutWorld([routine("Matin", ("bonjour willow ça va",),
                                    ("quelle heure est-il", "monte le son"))])
     response = world.say("bonjour willow ça va")
-    assert response.kind is ResponseKind.ANSWER and response.text == "Il est 14 h 30."
+    assert response.kind is ResponseKind.ANSWER and response.text == "Il est 14 heures 30."
     assert world.system.calls == [("set_volume", 50)]
 
 

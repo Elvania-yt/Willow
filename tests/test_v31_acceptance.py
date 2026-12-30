@@ -130,7 +130,7 @@ def test_power_actions_still_ask_first(world, spoken, voice, yes, call):
                                            ("Willow, what time is it?", EN)])
 def test_time(world, spoken, voice):
     heard, response = world.call(spoken, voice)
-    assert response.text == "Il est 14 h 30.", heard
+    assert response.text == "Il est 14 heures 30.", heard
 
 
 @pytest.mark.parametrize("spoken, voice", [("Willow, mets un minuteur de dix minutes.", FR),
