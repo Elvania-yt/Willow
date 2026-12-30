@@ -8,7 +8,7 @@ Résultat : build\\Willow-<version>\\
     app\\willow\\           le code de Willow
 
 Pourquoi pas PyInstaller : le Contrôle intelligent des applications bloque les
-exe non signés (voir CLAUDE.md, décisions V3). Ici, le seul exe lancé est celui
+exe non signés (voir docs/decisions/v3-installation.md). Ici, le seul exe lancé est celui
 de Python, signé.
 
 Le script n'accède au réseau que pour télécharger le Python embarqué, une fois

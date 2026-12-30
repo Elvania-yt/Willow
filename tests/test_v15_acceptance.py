@@ -6,7 +6,7 @@ Willow entier (faux lanceurs) l'exécute. Les réponses aux questions passent pa
 la règle stricte des dialogues à la voix.
 
 Critère de fin de la V1.5 (version 1.5.0) : tout passe par le raccourci. Le mot
-d'éveil « Willow » est reporté (voir CLAUDE.md).
+d'éveil « Willow » est reporté (voir docs/decisions/v1.5-voix.md).
 """
 
 import pytest
