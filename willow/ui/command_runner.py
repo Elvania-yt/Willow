@@ -28,6 +28,10 @@ class CommandRunner(QObject):
         self._pool.setMaxThreadCount(1)
 
     def submit(self, text: str) -> None:
+        # Une seule commande à la fois : sans cela, « laisse tomber » attendrait la fin
+        # de l'attente qu'il doit arrêter.
+        if self.dispatcher.is_cancel(text):
+            self.dispatcher.interrupt()
         self._start(lambda: self.dispatcher.handle(text))
 
     def run_action(self, action: Callable[[], Response], label: str) -> None:

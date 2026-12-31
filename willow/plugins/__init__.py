@@ -8,7 +8,9 @@ from willow.plugins.apps import AppsPlugin
 from willow.plugins.assistant import AssistantPlugin
 from willow.plugins.base import Plugin
 from willow.plugins.close import ClosePlugin
+from willow.plugins.control import ControlPlugin
 from willow.plugins.files import FilesPlugin
+from willow.plugins.games import GamesPlugin
 from willow.plugins.info import InfoPlugin
 from willow.plugins.media import MediaPlugin
 from willow.plugins.open import OpenPlugin
@@ -21,11 +23,13 @@ PLUGIN_CLASSES: list[type[Plugin]] = [
     AssistantPlugin,
     OpenPlugin,
     AppsPlugin,  # « ouvre X » : à égalité, une appli passe avant…
+    GamesPlugin,  # … un jeu dont le launcher demande un clic
     WebPlugin,  # … un site
     FilesPlugin,  # … un fichier
     MediaPlugin,
     SystemPlugin,
     ClosePlugin,
+    ControlPlugin,
     InfoPlugin,
     RemindersPlugin,
     ShortcutsPlugin,

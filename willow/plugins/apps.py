@@ -19,7 +19,7 @@ from willow.plugins.base import (
     error,
     silent,
 )
-from willow.plugins.open import MAYBE_SCORE, SURE_SCORE, best_guess, not_found, pick
+from willow.plugins.open import MAYBE_SCORE, PERFECT_SCORE, SURE_SCORE, best_guess, not_found, pick
 from willow.services.app_index import AppEntry, AppIndex, launch
 
 log = logging.getLogger("willow.apps")
@@ -52,6 +52,9 @@ class AppsPlugin(Plugin):
     def execute(self, intent: str, params: dict[str, str], ctx: PluginContext) -> Response:
         target = params["target"]
         matches = self.resolve_open(target, ctx)
+        games = ctx.plugin("games")
+        if games is not None and all(m.score < PERFECT_SCORE for m in matches):
+            matches += games.resolve_open(target, ctx)  # « lance le jeu Minecraft »
         response = pick(matches, target, ctx)
         if response is not None:
             return response
@@ -66,6 +69,9 @@ class AppsPlugin(Plugin):
         return [OpenMatch(entry.name, self._boosted(score, entry, ctx), self._opener(entry, ctx))
                 for entry, score in results
                 if entry.source != "shortcut" or not ctx.is_forbidden(entry.target)]
+
+    def open_entry(self, entry: AppEntry, ctx: PluginContext) -> Response:
+        return self._opener(entry, ctx)()
 
     @staticmethod
     def _boosted(score: float, entry: AppEntry, ctx: PluginContext) -> float:

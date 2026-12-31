@@ -12,6 +12,16 @@
 - Plan en 7 étapes : 1 enregistrement · 2 reconnaissance · 3 exécution des routines · 4 éditeur dans le panneau · 5 création d'alias par une commande (« quand je dis X, fais Y », alias simples seulement, avec confirmation) · 6 commandes de gestion (« mes raccourcis », suppression avec confirmation, aide) · 7 finitions (recette écrit + voix, 2.0.0).
 - Pas de paramètres dans les alias en V2.
 
+## Enchaîner des actions (issue #6)
+
+- **Attendre une appli et cliquer sont des commandes ordinaires** (`plugins/control.py`), pas de nouveaux types d'étape. Elles marchent donc aussi à la voix, et une version de Willow qui ne les connaît pas garde le raccourci : elle s'arrête à cette étape et le dit. Un nouveau type d'étape aurait fait ignorer le raccourci entier.
+- Boutons lus et activés par **UI Automation** (`services/ui_automation.py`, avec `comtypes`, déjà installé par pycaw) : ni frappe, ni souris. Le bouton doit porter exactement le nom demandé et être seul ; pas de ressemblance (« envoyer » / « renvoyer »).
+- « Puis » (`core/chain.py`) ne coupe la phrase que si chaque morceau est compris. Un rappel ou une recherche garde son « puis ». La suite est jouée comme une routine : une confirmation avant de commencer, arrêt à la première erreur.
+- Jeux (`plugins/games.py`) : un raccourci au nom exact du jeu passe avant une recette. Seule recette : Minecraft. En ajouter une seulement après `tools/inspect_app.py` sur le launcher.
+- Diagnostic du 31/12/2026, sur un PC : Minecraft Launcher montre un seul bouton « JOUER », activable. Signal et Discord montrent leurs boutons et leurs champs. WhatsApp n'a pas pu être essayé.
+- « Laisse tomber » pose `ctx.interrupt` depuis le fil de l'interface (`CommandRunner.submit`), car les commandes passent une par une. Un plugin qui attend utilise `ctx.pause()`, jamais `time.sleep`.
+- Le contenu d'une appli Electron n'apparaît qu'après une première lecture : toujours réessayer, jamais conclure au premier regard.
+
 ## Où est le code
 
 - `core/shortcuts.py` : modèle, vérifications, `ShortcutBook`.

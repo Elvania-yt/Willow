@@ -84,6 +84,12 @@ def never_launch_anything(monkeypatch):
         monkeypatch.setattr(window_control, name, forbidden)
     monkeypatch.setattr(window_control, "list_windows", lambda include_minimized=True: [])
 
+    # Boutons des autres applis : ni lus, ni activés.
+    from willow.services import ui_automation
+
+    for name in ui_automation.REAL_ACTIONS:
+        monkeypatch.setattr(ui_automation, name, forbidden)
+
     # Plein écran : ne pas regarder le vrai écran (l'utilisateur peut être en jeu).
     from willow.services import fullscreen
 

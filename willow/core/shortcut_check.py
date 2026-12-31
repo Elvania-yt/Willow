@@ -51,6 +51,11 @@ class ShortcutChecker:
         book = self._dispatcher.shortcuts
         if book is not None and book.match(command)[0] is not None:
             return StepCheck(False, nested=True)
+        chain = self._dispatcher.split_chain(command)
+        if chain:
+            checks = [self.step(part) for part in chain]
+            return StepCheck(True, " → ".join(c.understood_as for c in checks),
+                             any(c.confirm for c in checks), score=min(c.score for c in checks))
         result = self._dispatcher.brain.parse(command)
         if result.intent in SHORTCUT_MANAGEMENT:
             return StepCheck(False, result.matched, managing=True)

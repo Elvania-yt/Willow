@@ -171,6 +171,20 @@ PHRASES = [
 ]
 
 
+@pytest.mark.parametrize("text, params", [
+    ("clique sur Jouer dans Minecraft Launcher", {"button": "Jouer", "app": "Minecraft Launcher"}),
+    ("click on Play in Steam please", {"button": "Play", "app": "Steam"}),
+    ("clique sur Jouer", {"button": "Jouer"}),
+    ("attends que Steam soit prêt", {"app": "Steam"}),
+    ("Willow, attends que l'Epic Games Launcher soit ouvert", {"app": "Epic Games Launcher"}),
+    ("wait until Steam is ready", {"app": "Steam"}),
+    ("attends 10 secondes", {"app": "10 secondes"}),
+])
+def test_wait_and_click_parameters(text, params):
+    result = BRAIN.parse(text)
+    assert result.intent in ("control.wait", "control.click") and result.params == params
+
+
 @pytest.mark.parametrize("text", [
     "éteins le pc dans 10 minutes", "turn off the computer in 10 minutes",
     "mets le pc en veille", "mets en veille"])

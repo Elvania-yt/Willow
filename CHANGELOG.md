@@ -4,6 +4,13 @@ Ce qui change pour l'utilisateur, version par version, la plus récente en premi
 
 ## Non publié
 
+### Ajouté
+
+- Plusieurs commandes en une phrase : « ouvre Steam puis Spotify », « open Steam then Spotify ».
+- « Attends que Steam soit prêt », « attends 10 secondes » et « clique sur Jouer dans Minecraft Launcher », à dire ou à écrire comme étapes d'une routine. Un bouton d'achat ou de suppression n'est jamais activé.
+- « Lance Minecraft » ouvre le launcher, attend, puis active le bouton « Jouer ».
+- « Laisse tomber » arrête une attente ou une routine en cours.
+
 ### Modifié
 
 - Heure : Willow répond « 14 heures 30 » au lieu de « 14 h 30 ».
@@ -11,6 +18,7 @@ Ce qui change pour l'utilisateur, version par version, la plus récente en premi
 
 ### Corrigé
 
+- Une erreur est signalée par une notification quand la barre s'est refermée entre-temps (une appli s'est ouverte devant).
 - Rappels : le texte est gardé tel que tu l'as dit. Un texte long n'est plus coupé, l'article du début reste (« le garage »), et « demander » ne devient plus « mander ».
 
 ### En préparation (éteint, invisible dans Willow)

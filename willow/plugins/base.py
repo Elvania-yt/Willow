@@ -13,6 +13,7 @@ ponctuation n'ont pas d'importance.
 from __future__ import annotations
 
 import logging
+import threading
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING, Callable
@@ -121,6 +122,8 @@ class PluginContext:
     notifier: Callable[[str], None] | None = None
     # Historique et apprentissage (None : rien n'est noté ni appris).
     history: History | None = None
+    # « Laisse tomber » pendant une attente : posé par le répartiteur.
+    interrupt: threading.Event = field(default_factory=threading.Event)
 
     def tr(self, key: str, **params) -> str:
         return self.translator.tr(key, **params)
@@ -128,6 +131,10 @@ class PluginContext:
     def notify(self, text: str) -> None:
         if self.notifier is not None:
             self.notifier(text)
+
+    def pause(self, seconds: float) -> bool:
+        """Attend. Vrai si l'utilisateur a dit « laisse tomber » : il faut s'arrêter."""
+        return self.interrupt.wait(seconds)
 
     # --- Dossiers interdits -----------------------------------------------------
 
