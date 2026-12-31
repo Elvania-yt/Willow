@@ -178,6 +178,13 @@ def test_what_willow_cannot_do_is_not_guessed(text):
     assert BRAIN.parse(text).intent is None
 
 
+@pytest.mark.parametrize("text", ["doit", "sur ce", "vasy", "dont", "ou"])
+def test_short_text_is_never_taken_for_an_answer(text):
+    """Moins de 5 lettres : mots exacts seulement (MIN_JOINED_LENGTH). Sans cela, « doit »
+    vaudrait « oui » pendant « Éteindre le PC ? »."""
+    assert BRAIN.parse(text).intent not in ("assistant.yes", "assistant.no")
+
+
 @pytest.mark.parametrize("text, params", [
     ("monte le son à 80", {"level": "80"}), ("monte le son de 20", {"step": "20"}),
     ("ouvre-moi Spotify", {"target": "Spotify"})])
