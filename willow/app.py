@@ -154,6 +154,8 @@ class WillowApp:
         ctx = PluginContext(self.settings, self.translator, notifier=self.notifier,
                             history=self.history)
         self.dispatcher = Dispatcher(create_plugins(), ctx, shortcuts=ShortcutBook(self.settings))
+        private = [name for name, spec in self.dispatcher.intents.items() if spec.private]
+        self._safely(lambda: self.history.forget_texts(private), "oubli des textes personnels")
         self.runner = CommandRunner(self.dispatcher)
         self.replies = DialogReplies(self.dispatcher.brain, self.dispatcher.intents)
         self.runner.finished.connect(self.show_response)

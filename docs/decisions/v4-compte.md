@@ -9,6 +9,7 @@
 - Supabase appelé en Python pur (`urllib`), **sans nouvelle dépendance**. Jeton de session chiffré par Windows (DPAPI, pywin32), jamais journalisé, l'adresse e-mail non plus.
 - Réglage par réglage, le changement le plus récent gagne. Les dossiers interdits et les réglages propres au PC ne partent jamais.
 - Historique synchronisé : option décochée par défaut, sans rien de ce qui est dans un dossier interdit. Pas d'envoi des rapports de bug vers Supabase.
+- Commande qui contient un texte personnel (`IntentSpec.private`, les rappels) : l'historique ne garde que l'intention, jamais la phrase. L'historique synchronisé (étape 5) ne peut donc pas l'envoyer. Au démarrage, `History.forget_texts` vide celles notées par les versions jusqu'à la 3.1.0.
 - Dans Willow, seulement l'adresse du projet et la clé **publique** ; jamais de clé secrète, ni dans le dépôt, ni dans les outils.
 - Plan en 6 étapes : 1 projet Supabase · 2 connexion · 3 synchronisation · 4 page Compte et assistant · 5 historique en option · 6 finitions et recette (4.0.0).
 - État : étape 1 écrite (`tools/supabase.sql`, `tools/check_supabase.py`, guide `docs/supabase.md`), **pas encore vérifiée en ligne** : le propriétaire doit créer le projet.

@@ -60,6 +60,13 @@ class History:
                 (MAX_HISTORY,),
             )
 
+    def forget_texts(self, intents: list[str]) -> None:
+        """Vide les phrases déjà notées pour ces intentions (versions jusqu'à la 3.1.0)."""
+        marks = ", ".join("?" * len(intents))
+        with self.db.connect() as conn:
+            conn.execute(f"UPDATE history SET text = '' WHERE text != '' AND intent IN ({marks})",
+                         intents)
+
     def commands(self) -> list[tuple[str, str]]:
         with self.db.connect() as conn:
             rows = conn.execute("SELECT text, intent FROM history ORDER BY id").fetchall()
