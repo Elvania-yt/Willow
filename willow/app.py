@@ -256,6 +256,7 @@ class WillowApp:
         self.fullscreen_timer.stop()
         self.wake.stop()
         self.voice.shutdown()
+        self.dispatcher.interrupt()  # une attente en cours ne retarde pas la fermeture
         self.runner.wait(2000)
         for plugin in self.dispatcher.ctx.plugins:
             try:
@@ -376,6 +377,8 @@ class WillowApp:
     def _is_wake_command(self, text: str) -> bool:
         """Vraie commande ou raccourci perso ? N'exécute rien (thread de l'écoute)."""
         if self.dispatcher.shortcuts is not None and self.dispatcher.shortcuts.match(text)[0]:
+            return True
+        if self.dispatcher.split_chain(text):
             return True
         result = self.dispatcher.brain.parse(text)
         # « Willow, oui » sans question posée ne veut rien dire.
@@ -619,6 +622,10 @@ class WillowApp:
             self.bar.show_answer(response.text)
         elif kind is ResponseKind.ERROR:
             self.bar.show_error(response.text)
+            if not self.bar.isVisible():
+                # Barre refermée entre-temps (une appli s'est ouverte devant) : une
+                # erreur est toujours signalée.
+                self.notifier(response.text)
         elif kind is ResponseKind.CONFIRM:
             self.bar.show_confirmation(response.text)
         elif kind is ResponseKind.CHOICES:

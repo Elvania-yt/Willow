@@ -16,14 +16,15 @@ from __future__ import annotations
 
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable
 
 from willow.brain.base import Brain, ParseResult
 from willow.brain.basic import BasicBrain
 from willow.brain.normalize import normalize_text
+from willow.core import chain
 from willow.core.choices import parse_choice
-from willow.core.shortcuts import Shortcut, ShortcutBook
+from willow.core.shortcuts import Shortcut, ShortcutBook, Step
 from willow.plugins.base import (
     Choice,
     IntentSpec,
@@ -61,10 +62,10 @@ class Dispatcher:
     def __init__(self, plugins: list[Plugin], ctx: PluginContext, brain: Brain | None = None,
                  clock: Callable[[], float] = time.monotonic,
                  shortcuts: ShortcutBook | None = None,
-                 sleep: Callable[[float], None] = time.sleep):
+                 sleep: Callable[[float], bool | None] | None = None):
         self.ctx = ctx
         self.shortcuts = shortcuts
-        self._sleep = sleep
+        self._sleep = sleep or ctx.pause
         ctx.plugins = plugins
         self._clock = clock
         self._pending: _Pending | None = None
@@ -82,6 +83,7 @@ class Dispatcher:
 
     def handle(self, text: str) -> Response:
         """Traite une commande tapée (ou dite, en V1.5)."""
+        self.ctx.interrupt.clear()
         pending = self._current_pending()
 
         if pending is not None and pending.choices:
@@ -118,6 +120,12 @@ class Dispatcher:
 
         # Toute autre commande abandonne la question en cours.
         self.clear_pending()
+        commands = self.split_chain(text)
+        if commands:
+            private = any(spec.private for _, spec, _ in map(self.understand_step, commands))
+            self.ctx.record_command("" if private else text, "chain.run")
+            steps = tuple(Step(command=c) for c in commands)
+            return self._remember(self.run_shortcut(Shortcut(text.strip(), (), steps)))
         if not result.understood:
             return self._remember(self._not_understood(text, result.suggestion))
 
@@ -130,6 +138,7 @@ class Dispatcher:
 
     def answer_confirmation(self, yes: bool) -> Response:
         """Réponse à la question oui/non en cours (bouton ou texte)."""
+        self.ctx.interrupt.clear()
         pending = self._current_pending()
         self.clear_pending()
         if pending is None or pending.on_yes is None:
@@ -140,6 +149,7 @@ class Dispatcher:
 
     def answer_choice(self, index: int) -> Response:
         """Choix d'une option de la liste en cours (bouton, numéro ou nom)."""
+        self.ctx.interrupt.clear()
         pending = self._current_pending()
         self.clear_pending()
         if pending is None or not pending.choices:
@@ -150,6 +160,13 @@ class Dispatcher:
 
     def clear_pending(self) -> None:
         self._pending = None
+
+    def is_cancel(self, text: str) -> bool:
+        return self.brain.parse(text).intent == CANCEL
+
+    def interrupt(self) -> None:
+        """Arrête l'attente ou la routine en cours (appelable depuis un autre thread)."""
+        self.ctx.interrupt.set()
 
     @property
     def intents(self) -> dict[str, IntentSpec]:
@@ -176,16 +193,35 @@ class Dispatcher:
         """Ce que ferait une étape (commande Willow), sans l'exécuter.
 
         Jamais un autre raccourci (pas de boucle), jamais oui / non."""
-        result = self.brain.parse(command)
-        if (not result.understood or result.intent in (YES, NO, CANCEL)
-                or result.intent in SHORTCUT_MANAGEMENT):
+        result = self._parse_step(command)
+        if result is None:
             return None
         plugin, spec = self._intents[result.intent]
         return plugin, spec, result.params
 
+    def _parse_step(self, command: str) -> ParseResult | None:
+        result = self.brain.parse(command)
+        if (not result.understood or result.intent in (YES, NO, CANCEL)
+                or result.intent in SHORTCUT_MANAGEMENT):
+            return None
+        return result
+
+    def split_chain(self, text: str) -> list[str] | None:
+        """« ouvre Steam puis Spotify » → les deux commandes. None s'il n'y en a qu'une."""
+        return chain.split(text, self._parse_step)
+
+    def _expand(self, shortcut: Shortcut) -> Shortcut:
+        """Une étape « ouvre Steam puis Spotify » compte pour deux."""
+        steps: list[Step] = []
+        for step in shortcut.steps:
+            commands = None if step.is_wait else self.split_chain(step.command)
+            steps += [Step(command=c) for c in commands] if commands else [step]
+        return replace(shortcut, steps=tuple(steps))
+
     def run_shortcut(self, shortcut: Shortcut) -> Response:
         """Lance un alias ou une routine. Les actions à confirmer le sont une seule
         fois, avant la première étape."""
+        shortcut = self._expand(shortcut)
         log.info("Raccourci perso lancé (%d étape(s))", len(shortcut.steps))
         risky = []
         for command in shortcut.commands:
@@ -207,7 +243,8 @@ class Dispatcher:
         app_command = None
         for number, step in enumerate(shortcut.steps, 1):
             if step.is_wait:
-                self._sleep(step.wait)
+                if self._sleep(step.wait):
+                    break
                 continue
             understood = self.understand_step(step.command)
             if understood is None:
@@ -217,6 +254,9 @@ class Dispatcher:
                 return error(self.ctx.tr(key, n=number, total=total, name=shortcut.name,
                                          command=step.command))
             response = self.run(*understood)  # déjà confirmé si besoin
+            if self.ctx.interrupt.is_set():
+                log.info("Raccourci perso annulé à l'étape %d/%d", number, total)
+                return silent()
             if response.kind in (ResponseKind.SILENT, ResponseKind.ANSWER):
                 if response.kind is ResponseKind.ANSWER and response.text:
                     answers.append(response.text)

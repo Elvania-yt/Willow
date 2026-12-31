@@ -41,7 +41,8 @@ Par défaut, Willow n'écoute qu'après le raccourci. Pour lui parler sans touch
 
 | Domaine | Exemples |
 | --- | --- |
-| Applis | « ouvre Spotify », « lance Word », « lance le jeu Minecraft » |
+| Applis | « ouvre Spotify », « lance Word », « lance le jeu Minecraft », « ouvre Steam puis Spotify » |
+| Attendre et cliquer | « attends que Steam soit prêt », « attends 10 secondes », « clique sur Jouer dans Minecraft Launcher » |
 | Sites | « ouvre YouTube », « cherche recette crêpes », « cherche chats drôles sur YouTube » |
 | Fichiers | « trouve mon CV », « ouvre la facture de mars », « cherche mes photos de vacances », « trouve budget partout » |
 | PC | « monte le son », « monte le son à 80 », « baisse le volume de 10 », « coupe le son », « luminosité à 50 », « verrouille », « éteins l'ordinateur », « redémarre le PC » |
@@ -59,6 +60,9 @@ Quelques détails :
 - **Plusieurs réponses possibles** : Willow affiche une liste. Tu choisis en cliquant ou en tapant « 2 », « le deuxième » ou le nom. Il retient ton choix pour la fois suivante.
 - **Fautes de frappe** : quand Willow n'est pas sûr, il demande « Tu voulais dire… ? ».
 - **Raccourcis perso** : une phrase à toi qui lance une commande (un alias), ou plusieurs commandes à la suite avec des attentes (une routine, par exemple « mode travail » : ouvre Word, attends 3 s, volume à 30, ouvre Discord). Les alias se créent à la parole (« quand je dis X, fais Y ») ou dans les réglages ; les routines, dans les réglages. Ta phrase passe avant les commandes de Willow. Une action risquée (éteindre le PC…) est confirmée une seule fois, avant la première étape. Si une étape échoue, la routine s'arrête et Willow dit laquelle (« étape 2 sur 4 »).
+- **Plusieurs commandes à la suite** : relie-les par « puis » (« then »). Willow s'arrête à la première qui échoue. « Laisse tomber » arrête une attente en cours.
+- **Cliquer** : Willow n'active qu'un bouton qui porte exactement ce nom, et seulement s'il est seul. Jamais un bouton d'achat, de paiement ou de suppression.
+- **Jeux** : Willow lance un jeu par son raccourci (Steam, Epic…). Pour Minecraft, il ouvre le launcher, attend, puis active « Jouer ».
 - **Minuteurs et rappels** : une bulle Windows s'affiche quand c'est l'heure. Les minuteurs sont perdus si Willow s'arrête. Les rappels sont gardés : un rappel passé pendant que le PC était éteint s'affiche au démarrage suivant.
 
 ## Réglages
@@ -99,6 +103,7 @@ Ouvre les réglages par le clic droit sur la feuille, ou tape « ouvre les régl
 ## Pour le développement
 
 - Tests : `.venv\Scripts\python.exe -m pytest`.
+- Ce qu'une appli ouverte montre à Willow (boutons, champs), sans rien cliquer : `.venv\Scripts\python.exe tools\inspect_app.py "Minecraft Launcher"`.
 - Paquet : `.venv\Scripts\python.exe tools\build.py` (dossier `build\Willow-<version>`), puis `tools\verify_bundle.py` pour lancer tous les tests avec le Python du paquet.
 - Version à publier : `.venv\Scripts\python.exe tools\release.py --repo pseudo/Willow` (zip, empreinte et `install.ps1` dans `dist\`).
 - Publication : `$env:GITHUB_TOKEN = "..."` puis `.venv\Scripts\python.exe tools\publish.py`. Le script vérifie que tout concorde (empreinte, dépôt connu du paquet, commit déjà poussé, version absente), affiche un résumé et attend « oui ». La version reste en brouillon jusqu'à ce que tous les fichiers soient envoyés.

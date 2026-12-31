@@ -133,6 +133,10 @@ def list_windows(include_minimized: bool = True) -> list[AppWindow]:
     return found
 
 
+def is_responding(handle: int) -> bool:
+    return not ctypes.windll.user32.IsHungAppWindow(ctypes.c_void_p(handle))
+
+
 def close_window(handle: int) -> None:
     """Demande à une fenêtre de se fermer. OSError si Windows refuse (appli
     lancée en administrateur)."""
