@@ -17,6 +17,7 @@ from willow.plugins.assistant import AssistantPlugin
 from willow.plugins.base import PluginContext, ResponseKind
 from willow.plugins.info import InfoPlugin
 from willow.plugins.open import OpenPlugin
+from willow.plugins.reminders import RemindersPlugin
 from willow.services.app_index import AppIndex
 from willow.ui.panel.window import SettingsWindow
 
@@ -179,6 +180,16 @@ def test_purge_after_forbidding_a_folder(history, settings):
     assert history.commands() == []
 
 
+def test_forget_texts_of_older_versions(history):
+    history.record_command("rappelle-moi d'appeler Léa ultrasecretxyz à 18h", "reminders.add")
+    history.record_command("ouvre Spotify", "open.any")
+    history.forget_texts(["reminders.add", "reminders.cancel"])
+    assert history.commands() == [("", "reminders.add"), ("ouvre Spotify", "open.any")]
+    with sqlite3.connect(database_path()) as conn:
+        conn.execute("PRAGMA wal_checkpoint")
+    assert b"ultrasecretxyz" not in database_path().read_bytes()
+
+
 def test_history_limit(history, monkeypatch):
     monkeypatch.setattr("willow.core.history.MAX_HISTORY", 5)
     for i in range(12):
@@ -214,6 +225,21 @@ def test_accepted_suggestion_becomes_alias(env):
     # La fois suivante : compris directement, sans question.
     assert dispatcher.brain.parse("kel heur").intent is None
     assert dispatcher.handle("kel heur").text.startswith("Il est")
+
+
+def test_reminder_text_is_never_in_the_history(settings, history):
+    ctx = PluginContext(settings, Translator("fr"), history=history)
+    dispatcher = Dispatcher([AssistantPlugin(), RemindersPlugin(checker_interval=0)], ctx)
+    dispatcher.handle("rappelle-moi d'appeler Léa à 18h")
+    dispatcher.handle("annule le rappel appeler Léa")
+    assert history.commands() == [("", "reminders.add"), ("", "reminders.cancel")]
+
+
+def test_accepted_reminder_suggestion_is_not_learned(settings, history):
+    ctx = PluginContext(settings, Translator("fr"), history=history)
+    dispatcher = Dispatcher([AssistantPlugin(), RemindersPlugin(checker_interval=0)], ctx)
+    dispatcher._accept_suggestion("rapel Léa à 18h", "rappel Léa à 18h")
+    assert history.learned("alias", "rapel Léa à 18h") is None
 
 
 def test_alias_ignored_when_history_disabled(env, settings):

@@ -51,6 +51,7 @@ class RemindersPlugin(Plugin):
              "create a reminder {text}", "reminder {text}", "don't let me forget {text}",
              "wake me up at {text}", "set an alarm for {text}"),
             free_text=True,
+            private=True,
         ),
         IntentSpec(
             "reminders.ask",
@@ -75,6 +76,7 @@ class RemindersPlugin(Plugin):
              "stop the reminder",
              "cancel the reminder {text}", "delete the reminder {text}", "cancel a reminder",
              "delete a reminder"),
+            private=True,
         ),
         IntentSpec(
             "reminders.cancel_all",

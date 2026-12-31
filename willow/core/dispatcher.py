@@ -122,7 +122,7 @@ class Dispatcher:
             return self._remember(self._not_understood(text, result.suggestion))
 
         plugin, spec = self._intents[result.intent]
-        self.ctx.record_command(text, result.intent)
+        self.ctx.record_command("" if spec.private else text, result.intent)
         if spec.confirm:
             question = self.ctx.tr(spec.confirm_key or "confirm.generic")
             return self._remember(confirm(question, lambda: self.run(plugin, spec, result.params)))
@@ -271,7 +271,9 @@ class Dispatcher:
         return self._pending
 
     def _accept_suggestion(self, text: str, suggestion: str) -> Response:
-        self.ctx.learn("alias", text, suggestion)
+        intent = self.brain.parse(suggestion).intent
+        if intent is None or not self.intents[intent].private:
+            self.ctx.learn("alias", text, suggestion)
         return self.handle(suggestion)
 
     def _not_understood(self, text: str, suggestion: str | None) -> Response:

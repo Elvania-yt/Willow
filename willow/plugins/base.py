@@ -42,6 +42,9 @@ class IntentSpec:
     # Le paramètre qui termine la phrase est un texte à garder tel quel, article
     # compris (« rappelle-moi le garage »), et non un nom à chercher.
     free_text: bool = False
+    # Phrase qui contient un texte personnel (rappel) : l'historique ne garde que
+    # l'intention, jamais la phrase.
+    private: bool = False
 
     @property
     def phrases(self) -> tuple[str, ...]:

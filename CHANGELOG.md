@@ -7,6 +7,7 @@ Ce qui change pour l'utilisateur, version par version, la plus récente en premi
 ### Modifié
 
 - Heure : Willow répond « 14 heures 30 » au lieu de « 14 h 30 ».
+- Historique : la phrase d'un rappel (ajouté ou annulé) n'y est plus notée, et celles déjà notées sont effacées.
 
 ### Corrigé
 
