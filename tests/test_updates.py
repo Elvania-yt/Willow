@@ -194,13 +194,27 @@ def test_unpack_refuses_a_wrong_version(tmp_path, layout):
     assert not (layout.versions / "3.2.0").exists()
 
 
-def test_unpack_refuses_paths_outside(tmp_path, layout):
+@pytest.mark.parametrize("name", [
+    "../../outside.txt",
+    "{outside}",  # chemin complet, avec le lecteur (« C:/… »)
+    "{outside_without_drive}",  # depuis la racine du lecteur (« //… »)
+    "notes.txt:cache",  # flux caché d'un fichier (NTFS)
+])
+def test_unpack_refuses_paths_outside(tmp_path, layout, monkeypatch, name):
+    outside = tmp_path / "outside.txt"
+    full = outside.as_posix()
+    name = name.format(outside=full, outside_without_drive=full.partition(":")[2])
     zip_path = tmp_path / "evil.zip"
     with zipfile.ZipFile(zip_path, "w") as archive:
-        archive.writestr("Willow-3.1.0/../../outside.txt", "x")
-    with pytest.raises(UpdateError):
+        archive.writestr("Willow-3.1.0/ok.txt", "x")
+        archive.writestr("Willow-3.1.0/" + name, "x")
+    written = []
+    monkeypatch.setattr(updates.shutil, "copyfileobj", lambda *a: written.append(a))
+    with pytest.raises(UpdateError, match="updates.error.corrupt"):
         updates.unpack(zip_path, layout, "3.1.0")
-    assert not (tmp_path / "outside.txt").exists()
+    assert not outside.exists()
+    assert written == []  # refusé avant d'écrire le premier fichier
+    assert not (layout.versions / "3.1.0.partial").exists() and not zip_path.exists()
 
 
 def test_unpack_refuses_the_running_version(tmp_path, layout):

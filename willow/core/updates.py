@@ -175,6 +175,24 @@ def download(info: UpdateInfo, folder: Path, progress: Callable[[int, int], None
     return target
 
 
+def _checked_members(archive: zipfile.ZipFile, top: str, folder: Path) -> list[tuple[zipfile.ZipInfo, Path]]:
+    """Fichiers du zip et leur destination. Tous les noms sont contrôlés avant que
+    le premier fichier soit écrit : un seul nom qui sort du dossier refuse le zip."""
+    root = folder.resolve()
+    members = []
+    for member in archive.infolist():
+        name = member.filename
+        rel = name[len(top):]
+        # « C:/x » et « /x » : collés à un dossier, ils le remplaceraient.
+        if (not name.startswith(top) or ".." in Path(name).parts
+                or ":" in rel or rel.startswith(("/", "\\"))
+                or not (root / rel).resolve().is_relative_to(root)):
+            raise UpdateError("updates.error.corrupt")
+        if rel and not member.is_dir():
+            members.append((member, folder / rel))
+    return members
+
+
 def unpack(zip_path: Path, layout: Layout, version: str) -> Path:
     """Décompresse la nouvelle version à côté de celle en service.
 
@@ -186,14 +204,7 @@ def unpack(zip_path: Path, layout: Layout, version: str) -> Path:
     top = f"Willow-{version}/"
     try:
         with zipfile.ZipFile(zip_path) as archive:
-            for member in archive.infolist():
-                name = member.filename
-                if not name.startswith(top) or ".." in Path(name).parts:
-                    raise UpdateError("updates.error.corrupt")
-                rel = name[len(top):]
-                if not rel or member.is_dir():
-                    continue
-                destination = partial / rel
+            for member, destination in _checked_members(archive, top, partial):
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 with archive.open(member) as source, destination.open("wb") as out:
                     shutil.copyfileobj(source, out, CHUNK)
