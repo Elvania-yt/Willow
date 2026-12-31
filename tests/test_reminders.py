@@ -65,6 +65,11 @@ NOW = datetime(2026, 12, 15, 14, 30)  # un mardi
         ("to buy bread this afternoon", "2026-12-15 15:30", "buy bread"),  # déjà commencé
         ("at 12am", "2026-12-16 00:00", ""),
         ("for 5pm", "2026-12-15 17:00", ""),
+        # Un mot qui commence par « de », « of », « to »… n'est pas coupé.
+        ("de demander l'heure à Paul à 18h", "2026-12-15 18:00", "demander l'heure à Paul"),
+        ("des croissants à 18h", "2026-12-15 18:00", "des croissants"),
+        ("d'offrir des fleurs à 18h", "2026-12-15 18:00", "offrir des fleurs"),
+        ("total the bill at 6pm", "2026-12-15 18:00", "total the bill"),
     ],
 )
 def test_parse_when(text, due, task):
@@ -159,6 +164,30 @@ def test_add_answers_with_parsed_time_then_notifies(env):
     assert notes == ["Rappel : appeler Léa"]
     plugin.check_due()
     assert notes == ["Rappel : appeler Léa"]  # une seule fois
+
+
+@pytest.mark.parametrize("command, task", [
+    ("rappelle-moi le garage demain à 9h", "le garage"),
+    ("rappelle-moi de la réunion demain à 9h", "la réunion"),
+    ("fais-moi penser à la réunion demain à 9h", "la réunion"),
+    ("rappelle-moi demain à 9h d'appeler le garage", "appeler le garage"),
+    ("remind me about the garage tomorrow at 9am", "the garage"),
+    ("rappelle-moi de demander un devis demain à 9h stp", "demander un devis"),
+    ("mets une alarme à 7h", "C'est l'heure !"),
+])
+def test_task_is_kept_as_said(env, command, task):
+    dispatcher, plugin, *_ = env
+    dispatcher.handle(command)
+    assert [r.task for r in plugin.store.pending()] == [task]
+
+
+def test_long_task_is_never_cut(env):
+    dispatcher, plugin, *_ = env
+    task = "acheter " + " ".join(f"article{i}" for i in range(40))
+    response = dispatcher.handle(f"rappelle-moi d'{task} à 18h")
+    assert [r.task for r in plugin.store.pending()] == [task]
+    assert plugin.store.pending()[0].due.hour == 18  # l'heure, en fin de phrase, est lue
+    assert task in response.text
 
 
 def test_add_without_time_asks_when(env):

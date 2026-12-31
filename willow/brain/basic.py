@@ -37,7 +37,7 @@ log = logging.getLogger("willow.brain")
 _SLOT = re.compile(r"\{(\w+)\}")
 SLOT_FACTOR = 0.95  # une phrase à paramètre vaut un peu moins qu'une phrase fixe
 ADDRESS_PENALTY = 2  # « willow » retiré du début : légère pénalité
-MAX_TOKENS = 30  # au-delà, la commande est tronquée (sécurité)
+MAX_TOKENS = 30  # mots comparés aux formulations ; au-delà, le dernier paramètre prend tout
 MIN_JOINED_LENGTH = 5  # en dessous, comparaison mot à mot exacte seulement
 _TRAILING = " \t\r\n?!.,;:«»\"'"
 
@@ -139,7 +139,7 @@ class BasicBrain(Brain):
     # --- Analyse ----------------------------------------------------------------
 
     def _parse(self, text: str) -> ParseResult:
-        tokens = clean_tokens(tokenize(text))[:MAX_TOKENS]
+        tokens = clean_tokens(tokenize(text))
         if not tokens:
             return ParseResult(text)
 
@@ -173,7 +173,7 @@ class BasicBrain(Brain):
 
     def _match(self, pattern: _Pattern, tokens: list[Token], all_tokens: list[Token],
                text: str) -> _Candidate | None:
-        alignment = _align(pattern.elements, tokens)
+        alignment = _align(pattern.elements, tokens[:MAX_TOKENS])
         score = None
         params: dict[str, str] = {}
         leads = 0
@@ -182,7 +182,12 @@ class BasicBrain(Brain):
             score = sum(sims) / len(sims)
             if pattern.has_slot:
                 score *= SLOT_FACTOR
-                params = {name: _slot_text(text, tokens, a, b) for name, (a, b) in spans.items()}
+                params = {name: _slot_text(text, tokens[a], tokens[b - 1])
+                          for name, (a, b) in spans.items()}
+                last = pattern.elements[-1]
+                if isinstance(last, _Slot):
+                    params[last.name] = _last_slot_text(text, pattern, tokens,
+                                                        spans[last.name][0], all_tokens)
                 if any(not value for value in params.values()):
                     return None
                 for name, word in pattern.lead_words.items():
@@ -235,10 +240,22 @@ def _align(elements: list, tokens: list[Token]):
     return best[0]
 
 
-def _slot_text(text: str, tokens: list[Token], first: int, end: int) -> str:
+def _last_slot_text(text: str, pattern: _Pattern, tokens: list[Token], first: int,
+                    all_tokens: list[Token]) -> str:
+    """Le paramètre qui termine la phrase va jusqu'au dernier mot dit, même au-delà
+    des mots comparés. Texte libre : il commence juste après la formulation."""
+    if not pattern.spec.free_text or first == 0:
+        return _slot_text(text, tokens[first], tokens[-1])
+    index = all_tokens.index(tokens[first - 1]) + 1
+    if (all_tokens[index].norm == pattern.lead_words.get(pattern.elements[-1].name)
+            and all_tokens[index] != tokens[first]):
+        index += 1  # « fais-moi penser à {text} » : ce « à » est à la formulation
+    return _slot_text(text, all_tokens[index], all_tokens[-1])
+
+
+def _slot_text(text: str, first: Token, last: Token) -> str:
     """Texte d'origine d'un paramètre, ponctuation interne comprise (« Notepad++ »)."""
-    start = tokens[first].start
-    stop = tokens[end - 1].end
+    start, stop = first.start, last.end
     # Garde les symboles collés au dernier mot (« ++ », « # »), pas ce qui suit
     # après un espace (politesse retirée, autre mot du patron…).
     while stop < len(text) and not text[stop].isspace() and not text[stop].isalnum():

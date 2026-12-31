@@ -50,6 +50,7 @@ class RemindersPlugin(Plugin):
             ("remind me {text}", "set a reminder {text}", "add a reminder {text}",
              "create a reminder {text}", "reminder {text}", "don't let me forget {text}",
              "wake me up at {text}", "set an alarm for {text}"),
+            free_text=True,
         ),
         IntentSpec(
             "reminders.ask",
