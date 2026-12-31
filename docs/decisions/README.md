@@ -9,6 +9,7 @@ Ce qui a été décidé, pourquoi, et les pièges rencontrés, version par versi
 | [v2-raccourcis.md](v2-raccourcis.md) | alias et routines, `core/shortcuts.py`, page Raccourcis perso |
 | [v3-installation.md](v3-installation.md) | `core/install.py`, `core/updates.py`, `tools/`, publication |
 | [v3.1-mot-eveil.md](v3.1-mot-eveil.md) | écoute permanente, `voice/wake.py`, `voice/wake_listener.py`, plein écran |
+| [messages.md](messages.md) | `plugins/messages.py`, `services/messenger.py`, `core/contacts.py`, page Contacts |
 | [v4-compte.md](v4-compte.md) | `core/cloud.py`, `core/sync.py`, `ui/account.py`, page Compte |
 
 ## Tenir à jour

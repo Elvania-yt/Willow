@@ -42,6 +42,7 @@ Par défaut, Willow n'écoute qu'après le raccourci. Pour lui parler sans touch
 | Domaine | Exemples |
 | --- | --- |
 | Applis | « ouvre Spotify », « lance Word », « lance le jeu Minecraft », « ouvre Steam puis Spotify » |
+| Messages (Signal) | « envoie j'arrive dans dix minutes à Paul », « envoie un message à Léa : la porte est ouverte », « send I'm on my way to Paul » |
 | Attendre et cliquer | « attends que Steam soit prêt », « attends 10 secondes », « clique sur Jouer dans Minecraft Launcher » |
 | Sites | « ouvre YouTube », « cherche recette crêpes », « cherche chats drôles sur YouTube » |
 | Fichiers | « trouve mon CV », « ouvre la facture de mars », « cherche mes photos de vacances », « trouve budget partout » |
@@ -62,6 +63,7 @@ Quelques détails :
 - **Raccourcis perso** : une phrase à toi qui lance une commande (un alias), ou plusieurs commandes à la suite avec des attentes (une routine, par exemple « mode travail » : ouvre Word, attends 3 s, volume à 30, ouvre Discord). Les alias se créent à la parole (« quand je dis X, fais Y ») ou dans les réglages ; les routines, dans les réglages. Ta phrase passe avant les commandes de Willow. Une action risquée (éteindre le PC…) est confirmée une seule fois, avant la première étape. Si une étape échoue, la routine s'arrête et Willow dit laquelle (« étape 2 sur 4 »).
 - **Plusieurs commandes à la suite** : relie-les par « puis » (« then »). Willow s'arrête à la première qui échoue. « Laisse tomber » arrête une attente en cours.
 - **Cliquer** : Willow n'active qu'un bouton qui porte exactement ce nom, et seulement s'il est seul. Jamais un bouton d'achat, de paiement ou de suppression.
+- **Messages** : ajoute d'abord la personne dans Réglages → Contacts, avec son numéro Signal. Willow relit le message et attend ton « oui », puis vérifie la conversation avant d'envoyer. S'il a un doute, il n'envoie rien et te le dit. L'écran doit être allumé.
 - **Jeux** : Willow lance un jeu par son raccourci (Steam, Epic…). Pour Minecraft, il ouvre le launcher, attend, puis active « Jouer ».
 - **Minuteurs et rappels** : une bulle Windows s'affiche quand c'est l'heure. Les minuteurs sont perdus si Willow s'arrête. Les rappels sont gardés : un rappel passé pendant que le PC était éteint s'affiche au démarrage suivant.
 

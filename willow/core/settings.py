@@ -103,6 +103,8 @@ SCHEMA: tuple[Setting, ...] = (
     Setting("voice.speed", 100, synced=True, minimum=50, maximum=200),
     # Raccourcis perso (V2) : alias et routines, voir core/shortcuts.py.
     Setting("shortcuts.items", [], synced=True, items_are_objects=True),
+    # Contacts des messages : des noms et des numéros, jamais envoyés en ligne.
+    Setting("contacts.items", [], synced=False, items_are_objects=True),
     # Mises à jour (V3) : seul accès réseau automatique de Willow.
     Setting("updates.check", True, synced=False),
     Setting("updates.last_check", 0, synced=False, minimum=0),
@@ -178,7 +180,9 @@ class Settings:
                     changed = True
                 elif not setting.is_valid(value):
                     log.warning(
-                        "Valeur invalide pour %s (%r) : valeur par défaut", key, value
+                        "Valeur invalide pour %s (%r) : valeur par défaut", key,
+                        # Raccourcis, contacts : contenu personnel, jamais dans le journal.
+                        "…" if setting.items_are_objects else value,
                     )
                     changed = True
                 else:

@@ -9,6 +9,7 @@ Ce qui change pour l'utilisateur, version par version, la plus récente en premi
 - Plusieurs commandes en une phrase : « ouvre Steam puis Spotify », « open Steam then Spotify ».
 - « Attends que Steam soit prêt », « attends 10 secondes » et « clique sur Jouer dans Minecraft Launcher », à dire ou à écrire comme étapes d'une routine. Un bouton d'achat ou de suppression n'est jamais activé.
 - « Lance Minecraft » ouvre le launcher, attend, puis active le bouton « Jouer ».
+- « Envoie j'arrive dans dix minutes à Paul » : Willow envoie le message par Signal, après un « oui ». Les contacts se règlent dans une nouvelle page du panneau et restent sur ce PC.
 - « Laisse tomber » arrête une attente ou une routine en cours.
 
 ### Modifié
