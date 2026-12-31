@@ -104,6 +104,24 @@ def test_very_long_input_does_not_hang(brain):
     assert result is not None
 
 
+LONG = " ".join(f"mot{i}" for i in range(40))
+
+
+@pytest.mark.parametrize("text, params", [
+    (f"ouvre {LONG}", {"target": LONG}),  # jamais coupé, même au-delà des mots comparés
+    (f"ouvre {LONG} s'il te plaît", {"target": LONG}),
+    (f"note {LONG}", {"text": LONG}),
+    ("note le garage", {"text": "le garage"}),  # texte libre : article gardé
+    ("Willow, note l'adresse du garage", {"text": "l'adresse du garage"}),
+    ("note bien à la maison", {"text": "la maison"}),  # « à » est dans la formulation
+    ("ouvre le garage", {"target": "garage"}),  # nom à chercher : article retiré
+])
+def test_last_parameter_is_complete(text, params):
+    brain = BasicBrain(SPECS + [IntentSpec("t.note", ("note {text}", "note bien à {text}"), (),
+                                           free_text=True)])
+    assert brain.parse(text).params == params
+
+
 def test_brain_never_raises(brain, monkeypatch):
     import willow.brain.basic as basic
 

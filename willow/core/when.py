@@ -85,7 +85,8 @@ _DATE_EN = re.compile(
 _TODAY_PARTS = re.compile(r"\b(ce|cet|cette|this)\b|tonight")
 
 _LEADING = re.compile(
-    r"^(?:(?:de|que|qu'|d'|to|that|about|of|me rappeler de|me rappeler d')\s*)+",
+    # Mots entiers seulement : « demander » ne commence pas par « de ».
+    r"^(?:(?:qu'|d'|me rappeler d'|(?:de|que|to|that|about|of|me rappeler de)\b)\s*)+",
     re.IGNORECASE,
 )
 _TRAILING = re.compile(

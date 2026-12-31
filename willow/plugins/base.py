@@ -39,6 +39,9 @@ class IntentSpec:
     # Si non vide : au moins un de ces mots doit être présent (« éteins le PC »
     # exige un mot qui désigne l'ordinateur ; « éteins » seul vise Willow).
     required_words: frozenset[str] = frozenset()
+    # Le paramètre qui termine la phrase est un texte à garder tel quel, article
+    # compris (« rappelle-moi le garage »), et non un nom à chercher.
+    free_text: bool = False
 
     @property
     def phrases(self) -> tuple[str, ...]:

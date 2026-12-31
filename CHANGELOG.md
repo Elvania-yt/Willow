@@ -8,6 +8,10 @@ Ce qui change pour l'utilisateur, version par version, la plus récente en premi
 
 - Heure : Willow répond « 14 heures 30 » au lieu de « 14 h 30 ».
 
+### Corrigé
+
+- Rappels : le texte est gardé tel que tu l'as dit. Un texte long n'est plus coupé, l'article du début reste (« le garage »), et « demander » ne devient plus « mander ».
+
 ### En préparation (éteint, invisible dans Willow)
 
 - Compte et synchronisation des réglages et des raccourcis perso (V4) : connexion par code reçu par e-mail, page Compte, « J'ai déjà un compte » au premier lancement.
