@@ -26,6 +26,7 @@ from willow.ui.icons import app_icon
 from willow.ui import account as account_service
 from willow.ui.panel.account_page import AccountPage
 from willow.ui.panel.cards import ButtonCard, ComboCard, SettingsPage, SwitchCard
+from willow.ui.panel.contacts_page import ContactsPage
 from willow.ui.panel.hotkey_dialog import HotkeyDialog
 from willow.ui.panel.shortcuts_page import ShortcutsPage
 from willow.ui.panel.update_card import UpdateCard
@@ -66,6 +67,7 @@ class SettingsWindow(FluentWindow):
                                     **(voice_page_options or {}))
         self.shortcuts_page = ShortcutsPage(settings, translator, shortcut_checker,
                                             self._ask_yes_no, shortcut_editor)
+        self.contacts_page = ContactsPage(settings, translator, self._ask_yes_no)
         self.personality_page = self._build_personality()
         self.intelligence_page = self._build_intelligence()
         self.files_page = self._build_files()
@@ -79,6 +81,7 @@ class SettingsWindow(FluentWindow):
         self.addSubInterface(self.general_page, FluentIcon.SETTING, tr("panel.general"))
         self.addSubInterface(self.voice_page, FluentIcon.MICROPHONE, tr("panel.voice"))
         self.addSubInterface(self.shortcuts_page, FluentIcon.LINK, tr("panel.shortcuts"))
+        self.addSubInterface(self.contacts_page, FluentIcon.SEND, tr("panel.contacts"))
         self.addSubInterface(self.personality_page, FluentIcon.CHAT, tr("panel.personality"))
         self.addSubInterface(self.intelligence_page, FluentIcon.ROBOT, tr("panel.intelligence"))
         self.addSubInterface(self.files_page, FluentIcon.FOLDER, tr("panel.files"))
@@ -311,7 +314,7 @@ class SettingsWindow(FluentWindow):
         return self.stackedWidget.currentWidget().objectName()
 
     def show_page(self, name: str) -> None:
-        for page in (self.general_page, self.voice_page, self.shortcuts_page,
+        for page in (self.general_page, self.voice_page, self.shortcuts_page, self.contacts_page,
                      self.personality_page, self.intelligence_page,
                      self.files_page, self.privacy_page, self.account_page, self.help_page):
             if page is not None and page.objectName() == name:

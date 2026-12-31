@@ -14,7 +14,8 @@ from willow.brain.base import ParseResult
 
 _LINK = re.compile(r"[\s,;]+(?:(?:et|and)\s+)?(?:puis|ensuite|then)[\s,]+", re.IGNORECASE)
 # Le texte de ces commandes va jusqu'au bout de la phrase, « puis » compris.
-FREE_TEXT = frozenset({"reminders.add", "web.search", "web.youtube"})
+FREE_TEXT = frozenset({"reminders.add", "web.search", "web.youtube",
+                       "messages.send"})
 # « ouvre X puis Y » : Y reprend le verbe de X.
 SAME_VERB = frozenset({"open.any", "apps.open", "web.open", "files.open", "close.app"})
 

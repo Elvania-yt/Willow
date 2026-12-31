@@ -122,6 +122,7 @@ Toute commande devient du texte → le **cerveau** la traduit en intention + par
 | Alias et routines | `docs/decisions/v2-raccourcis.md` |
 | Installation, mises à jour, paquet, publication (`tools/`) | `docs/decisions/v3-installation.md` |
 | Mot d'éveil, écoute permanente, plein écran | `docs/decisions/v3.1-mot-eveil.md` |
+| Messages (Signal) et contacts | `docs/decisions/messages.md` |
 | Compte et synchronisation | `docs/decisions/v4-compte.md` |
 
 ## Méthode de travail

@@ -13,6 +13,7 @@ from willow.plugins.files import FilesPlugin
 from willow.plugins.games import GamesPlugin
 from willow.plugins.info import InfoPlugin
 from willow.plugins.media import MediaPlugin
+from willow.plugins.messages import MessagesPlugin
 from willow.plugins.open import OpenPlugin
 from willow.plugins.reminders import RemindersPlugin
 from willow.plugins.shortcuts import ShortcutsPlugin
@@ -32,6 +33,7 @@ PLUGIN_CLASSES: list[type[Plugin]] = [
     ControlPlugin,
     InfoPlugin,
     RemindersPlugin,
+    MessagesPlugin,
     ShortcutsPlugin,
 ]
 
